@@ -16,3 +16,6 @@ __pycache__/
 ~$*
 Thumbs.db
 desktop.ini
+
+# קובצי אכילה גדולים של NHANES (כ-70MB כל אחד), מורידים אותם ידנית מאתר ה-CDC
+data/raw/DR1IFF_*.xpt
