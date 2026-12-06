@@ -1,0 +1,254 @@
+"""תצוגת "בדיקת סיכון" של האפליקציה: המודל של M3 (model.ipynb) מעריך אם כדאי לבדוק ויטמין D.
+
+המודל: רגרסיה לוגיסטית שאומנה על ה-train ונשמרה ב-models/vitd_low_logreg.joblib.
+האפליקציה לא מאמנת שום דבר מחדש. היא רק טוענת את המודל וחוזה.
+
+שתי עמודות של המודל לא קיימות אצל משתמש ישראלי, והחלטנו להשאיר את המודל כמו שהוא:
+- cycle (סבב הסקר): קבוע "2021-2023", הסבב החדש ביותר.
+- race_ethnicity (מוצא לפי הקטגוריות האמריקאיות): המשתמש יכול לבחור, וברירת המחדל היא ממוצע
+  של התחזיות לכל 6 הקטגוריות, משוקלל לפי החלק של כל קטגוריה ב-train.
+"""
+from datetime import date
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+import streamlit as st
+from sklearn.model_selection import train_test_split
+
+ROOT = Path(__file__).resolve().parent
+MODEL_PATH = ROOT / "models" / "vitd_low_logreg.joblib"
+DATA_PATH = ROOT / "data" / "nhanes_model_ready.csv"
+THRESHOLD = 0.5  # הסף שבו נבדק המודל במחברת (recall 0.794 על ה-test)
+IU_PER_MCG = 40  # 1 מק"ג ויטמין D = 40 יחידות בינלאומיות (IU)
+
+RACE_HE = {
+    "Non-Hispanic White": "לבן לא היספני",
+    "Non-Hispanic Black": "שחור לא היספני",
+    "Mexican American": "אמריקאי ממוצא מקסיקני",
+    "Other Hispanic": "היספני אחר",
+    "Non-Hispanic Asian": "אסייתי לא היספני",
+    "Other/Multiracial": "אחר / מעורב",
+}
+AVERAGE = "לא לבחור (ממוצע של כל הקבוצות)"
+
+# שמות בעברית לעמודות, להסבר "מה מעלה ומה מוריד את הציון"
+FEATURE_HE = {
+    "age_years": "גיל", "sex": "מין", "exam_season": "עונה", "bmi": "BMI",
+    "takes_supplement": "לוקח/ת תוסף כלשהו", "n_supplements": "מספר תוספים שונים",
+    "supp_vitd_mcg": "ויטמין D מתוסף", "supp_vitc_mg": "ויטמין C מתוסף",
+    "supp_magnesium_mg": "מגנזיום מתוסף", "supp_iron_mg": "ברזל מתוסף", "supp_zinc_mg": "אבץ מתוסף",
+    "supp_b12_mcg": "ויטמין B12 מתוסף", "supp_calcium_mg": "סידן מתוסף",
+    "takes_creatine": "קריאטין", "takes_probiotic": "פרוביוטיקה", "takes_fish_oil": "שמן דגים",
+    "takes_multivitamin": "מולטי-ויטמין", "takes_protein_powder": "אבקת חלבון",
+    "sleep_weekday_h": "שעות שינה באמצע השבוע", "sleep_weekend_h": "שעות שינה בסוף השבוע",
+    "sedentary_min": "זמן ישיבה ביום",
+}
+
+
+@st.cache_resource
+def load_model():
+    return joblib.load(MODEL_PATH)
+
+
+@st.cache_data
+def load_split():
+    """אותה חלוקה בדיוק כמו במחברת (80/20, random_state=42, שכבות לפי vitd_low + cycle)."""
+    df = pd.read_csv(DATA_PATH)
+    y = df.vitd_low
+    X = df[list(load_model().feature_names_in_)]
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.2, random_state=42, stratify=y.astype(str) + "_" + df.cycle)
+    return X_train, X_test, y_train, y_test
+
+
+@st.cache_data
+def test_score_table() -> pd.DataFrame:
+    """כמה אנשים ב-test היו באמת נמוכים, לפי טווח הציון שהמודל נתן להם.
+    ה-test לא שימש לאימון, ולכן זו בדיקה הוגנת של מה שהציון אומר."""
+    model = load_model()
+    _, X_test, _, y_test = load_split()
+    score = model.predict_proba(X_test)[:, 1]
+    bins = [0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0]
+    t = pd.DataFrame({"low": y_test.values, "bin": pd.cut(score, bins, include_lowest=True)})
+    out = t.groupby("bin", observed=True).low.agg(["size", "mean"]).reset_index()
+    out["lo"], out["hi"] = [b.left for b in out.bin], [b.right for b in out.bin]
+    return out
+
+
+def predict(model, person: dict, race: str) -> float:
+    """הציון של המודל (0 עד 1). אם לא נבחר מוצא: ממוצע משוקלל על כל הקבוצות."""
+    if race != AVERAGE:
+        return float(model.predict_proba(pd.DataFrame([{**person, "race_ethnicity": race}]))[0, 1])
+    shares = load_split()[0].race_ethnicity.value_counts(normalize=True)
+    rows = pd.DataFrame([{**person, "race_ethnicity": r} for r in shares.index])
+    return float(np.dot(model.predict_proba(rows)[:, 1], shares.values))
+
+
+def contributions(model, person: dict, race: str) -> pd.Series:
+    """כמה כל תכונה מזיזה את הציון לעומת האדם הממוצע ב-train (ביחידות של המודל, log-odds).
+    מקדם × (הערך של המשתמש אחרי נרמול פחות הממוצע ב-train). סבב ומוצא לא מוצגים."""
+    prep, clf = model.named_steps["prep"], model.named_steps["clf"]
+    X_train = load_split()[0]
+    user = pd.DataFrame([{**person, "race_ethnicity": race if race != AVERAGE else X_train.race_ethnicity.iloc[0]}])
+    diff = (prep.transform(user) - prep.transform(X_train).mean(axis=0)).ravel() * clf.coef_.ravel()
+    names = prep.get_feature_names_out()
+    by_feature = {}
+    for name, d in zip(names, diff):
+        col = name.split("__", 1)[1]
+        base = next((c for c in FEATURE_HE if col == c or col.startswith(c + "_")), None)
+        if base is not None:  # cycle ו-race_ethnicity לא ב-FEATURE_HE, ולכן לא נספרים
+            by_feature[base] = by_feature.get(base, 0) + d
+    return pd.Series(by_feature).rename(index=lambda c: label(c, person))
+
+
+def label(col: str, person: dict) -> str:
+    """שם קריא עם הערך של המשתמש, למשל 'גיל: 25' או 'לא לוקח/ת ויטמין D מתוסף'."""
+    v, name = person[col], FEATURE_HE[col]
+    if col == "takes_supplement":
+        return name if v else f"לא {name}"
+    if col.startswith("takes_"):
+        return f"לוקח/ת {name}" if v else f"לא לוקח/ת {name}"
+    if col.startswith("supp_"):
+        unit = "מק\"ג" if col.endswith("_mcg") else "מ\"ג"
+        return f"לא לוקח/ת {name}" if v == 0 else f"{name}: {v:g} {unit} ליום"
+    if col == "sex":
+        return {"female": "מין: אישה", "male": "מין: גבר"}[v]
+    if col == "exam_season":
+        return {"Nov-Apr": "עונה: נובמבר–אפריל", "May-Oct": "עונה: מאי–אוקטובר"}[v]
+    if col == "sedentary_min":
+        return f"{name}: {v / 60:g} שעות"
+    if col in ("bmi",):
+        return f"{name}: {v:.1f}"
+    return f"{name}: {v:g}"
+
+
+def show_risk_view():
+    model = load_model()
+    X_train = load_split()[0]
+    cap = X_train.select_dtypes("number").max()  # לא חוזים מחוץ לטווח שהמודל ראה
+
+    with st.sidebar:
+        st.header("על בדיקת הסיכון")
+        st.markdown(
+            "המודל הוא **רגרסיה לוגיסטית** שלמדה מ-7,576 מבוגרים אמריקאים (NHANES). "
+            "על 1,894 אנשים שהוא לא ראה הוא מצא **79%** מבעלי ויטמין D נמוך (366 מתוך 461). "
+            "המחיר: בערך חצי ממי שהוא ממליץ להם להיבדק לא היו צריכים.")
+        st.caption("פירוט מלא: model.ipynb ו-README, חלק M3.")
+
+    st.subheader("בדיקת סיכון: האם כדאי לבדוק ויטמין D?")
+    st.warning(
+        "זה כלי לימודי ולא אבחנה רפואית. הדרך היחידה לדעת מה רמת ויטמין D שלך היא בדיקת דם. "
+        "המודל לא נותן הוראות מינון, ולפני שמתחילים או מפסיקים תוסף כדאי להתייעץ עם רופא, רוקח או דיאטנית.")
+
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        with st.container(border=True):
+            st.markdown("**עליך**")
+            age = st.number_input("גיל", 18, 80, 25, help="המודל למד על גילאי 18 עד 80.")
+            sex = st.radio("מין", ["female", "male"], horizontal=True,
+                           format_func={"female": "אישה", "male": "גבר"}.get)
+            height = st.number_input("גובה (ס\"מ)", 120, 220, 170)
+            weight = st.number_input("משקל (ק\"ג)", 35, 250, 65)
+            bmi = weight / (height / 100) ** 2
+            st.caption(f"BMI: {bmi:.1f}")
+            winter = date.today().month in (11, 12, 1, 2, 3, 4)
+            season = st.radio("עונה עכשיו", ["Nov-Apr", "May-Oct"], index=0 if winter else 1, horizontal=True,
+                              format_func={"Nov-Apr": "נובמבר–אפריל", "May-Oct": "מאי–אוקטובר"}.get)
+            race = st.selectbox(
+                "מוצא (לא חובה)", [AVERAGE, *RACE_HE], format_func=lambda r: RACE_HE.get(r, r),
+                help="המודל למד את הקטגוריות של הסקר האמריקאי, והן לא מתאימות לישראל. אם לא בוחרים, "
+                     "הציון הוא ממוצע של כל הקבוצות לפי גודלן בנתונים.")
+
+    with c2:
+        with st.container(border=True):
+            st.markdown("**תוספים (ממוצע ליום בחודש האחרון)**")
+            unit = st.radio("יחידות ויטמין D", ["IU", "מק\"ג"], horizontal=True,
+                            help="על אריזות בישראל רשום לרוב IU. 1 מק\"ג = 40 IU.")
+            if unit == "IU":
+                vitd = st.number_input("ויטמין D (IU ליום)", 0, 10_000, 0, step=400) / IU_PER_MCG
+            else:
+                vitd = st.number_input("ויטמין D (מק\"ג ליום)", 0.0, 250.0, 0.0, step=10.0)
+            vitc = st.number_input("ויטמין C (מ\"ג)", 0, 2000, 0, step=100)
+            mag = st.number_input("מגנזיום (מ\"ג)", 0, 700, 0, step=50)
+            iron = st.number_input("ברזל (מ\"ג)", 0, 130, 0, step=5)
+            zinc = st.number_input("אבץ (מ\"ג)", 0, 90, 0, step=5)
+            b12 = st.number_input("ויטמין B12 (מק\"ג)", 0, 5000, 0, step=100)
+            calcium = st.number_input("סידן (מ\"ג)", 0, 1600, 0, step=100)
+            st.caption("אם התוסף הוא מולטי-ויטמין, כתבו את הכמויות מהתווית שלו.")
+
+    with c3:
+        with st.container(border=True):
+            st.markdown("**עוד תוספים והרגלים**")
+            kinds = st.pills("לוקח/ת גם", ["מולטי-ויטמין", "שמן דגים", "פרוביוטיקה", "קריאטין", "אבקת חלבון"],
+                             selection_mode="multi", default=[])
+            n_supp = st.number_input("כמה תוספים שונים בסך הכול", 0, 30, 0,
+                                     help="מספר המוצרים השונים שלקחת בחודש האחרון.")
+            sleep_wd = st.slider("שעות שינה בלילה באמצע השבוע", 3.0, 14.0, 7.5, 0.5)
+            sleep_we = st.slider("שעות שינה בלילה בסוף השבוע", 3.0, 14.0, 8.5, 0.5)
+            sitting = st.slider("שעות ישיבה ביום (בלי שינה)", 0.0, 21.0, 6.0, 0.5)
+
+    doses = [vitd, vitc, mag, iron, zinc, b12, calcium]
+    used = any(d > 0 for d in doses) or bool(kinds)
+    if used and n_supp == 0:
+        n_supp = max(1, len(kinds))
+        st.caption(f"סימנת תוספים אבל 0 מוצרים, ולכן המודל מקבל {n_supp}.")
+    person = {
+        "cycle": "2021-2023", "age_years": age, "sex": sex, "exam_season": season, "bmi": bmi,
+        "takes_supplement": int(n_supp > 0), "n_supplements": n_supp,
+        "supp_vitd_mcg": vitd, "supp_vitc_mg": vitc, "supp_magnesium_mg": mag, "supp_iron_mg": iron,
+        "supp_zinc_mg": zinc, "supp_b12_mcg": b12, "supp_calcium_mg": calcium,
+        "takes_creatine": int("קריאטין" in kinds), "takes_probiotic": int("פרוביוטיקה" in kinds),
+        "takes_fish_oil": int("שמן דגים" in kinds), "takes_multivitamin": int("מולטי-ויטמין" in kinds),
+        "takes_protein_powder": int("אבקת חלבון" in kinds),
+        "sleep_weekday_h": sleep_wd, "sleep_weekend_h": sleep_we,
+        "sedentary_min": min(sitting * 60, (24 - sleep_wd) * 60),  # כמו בניקוי: שינה + ישיבה עד 24 שעות
+    }
+    clipped = [FEATURE_HE[k] for k, v in person.items() if k in cap and v > cap[k]]
+    person = {k: (min(v, cap[k]) if k in cap else v) for k, v in person.items()}
+    if clipped:
+        st.caption("ערכים מעל הטווח שהמודל ראה הוקטנו לערך הגבוה בנתונים: " + ", ".join(clipped) + ".")
+
+    # ----- התוצאה
+    score = predict(model, person, race)
+    table = test_score_table()
+    row = table[(table.lo < score) & (score <= table.hi)]
+    row = row.iloc[0] if not row.empty else table.iloc[0 if score <= 0.5 else -1]
+    recommend = score >= THRESHOLD
+
+    st.divider()
+    r1, r2 = st.columns([1, 2])
+    with r1:
+        st.metric("ציון הסיכון של המודל", f"{score * 100:.0f} מתוך 100", border=True,
+                  help="זה לא אחוז סיכוי. המודל אומן כך שישים לב יותר לאנשים עם רמה נמוכה, ולכן הציון גבוה "
+                       "מהסיכוי האמיתי. מה הציון אומר בפועל, ראו משמאל.")
+    with r2:
+        msg = (f"בנתונים שהמודל לא ראה (1,894 אנשים), מבין {int(row['size'])} האנשים עם ציון "
+               f"{row.lo * 100:.0f} עד {row.hi * 100:.0f}, **{row['mean'] * 100:.0f}%** היו באמת עם ויטמין D נמוך "
+               "(מתחת ל-50 nmol/L). בכלל הנתונים: 24%.")
+        if recommend:
+            st.error("**המודל ממליץ לבדוק רמת ויטמין D בבדיקת דם.**  \n" + msg)
+        else:
+            st.success("**לפי המודל, הסיכון לרמה נמוכה נמוך יחסית.**  \n" + msg +
+                       "  \nהמודל מפספס בערך 1 מכל 5 אנשים עם רמה נמוכה, ולכן אם יש תסמינים או המלצה של רופא, כדאי להיבדק בכל מקרה.")
+
+    # ----- מה הזיז את הציון
+    contrib = contributions(model, person, race)
+    contrib = contrib[contrib.abs() > 0.05]
+    up = contrib[contrib > 0].sort_values(ascending=False).head(3)
+    down = contrib[contrib < 0].sort_values().head(3)
+    e1, e2 = st.columns(2)
+    with e1:
+        with st.container(border=True):
+            st.markdown("**מה מעלה את הציון שלך** (לעומת האדם הממוצע בנתונים)")
+            st.markdown("\n".join(f"- {n}" for n in up.index) or "שום דבר בולט.")
+    with e2:
+        with st.container(border=True):
+            st.markdown("**מה מוריד את הציון שלך**")
+            st.markdown("\n".join(f"- {n}" for n in down.index) or "שום דבר בולט.")
+    st.caption(
+        "זה קשר סטטיסטי בנתוני חתך, לא סיבה ותוצאה. למשל, אצל מי שלוקחים ויטמין D מתוסף הרמה בדם גבוהה בממוצע, "
+        "אבל זה לא אומר כמה כדאי לך לקחת. המודל למד מאמריקאים: הסבב קבוע ל-2021–2023, והמוצא לפי הקטגוריות "
+        "האמריקאיות. בישראל חוסר בוויטמין D נפוץ יותר (למשל, בכללית 2009: 46.5% מהיהודים ו-76.7% מהערבים "
+        "היו מתחת ל-50 nmol/L), ולכן ייתכן שהמודל ממעיט בסיכון למשתמשים ישראלים.")
