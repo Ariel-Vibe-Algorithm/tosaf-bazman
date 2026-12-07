@@ -69,13 +69,17 @@ st.info(
     title="התובנה המרכזית",
 )
 
-view = st.segmented_control(
-    "מה להציג", ["תזמון ומינון: כל התוספים", "רמות בדם: ויטמין D וברזל", "בדיקת סיכון: ויטמין D (המודל)"],
-    default="תזמון ומינון: כל התוספים", key="view",
-) or "תזמון ומינון: כל התוספים"
+VIEWS = ["הלוח שלי: מתי לקחת", "תזמון ומינון: כל התוספים", "רמות בדם: ויטמין D וברזל",
+         "בדיקת סיכון: ויטמין D (המודל)"]
+view = st.segmented_control("מה להציג", VIEWS, default=VIEWS[0], key="view") or VIEWS[0]
+
+# ================================================================= תצוגה 0: הלוח היומי האישי
+if view.startswith("הלוח שלי"):
+    from schedule_view import show_schedule_view
+    show_schedule_view(rules)
 
 # ================================================================= תצוגה 3: בדיקת סיכון (המודל של M3)
-if view.startswith("בדיקת סיכון"):
+elif view.startswith("בדיקת סיכון"):
     from risk_view import show_risk_view
     show_risk_view()
 
