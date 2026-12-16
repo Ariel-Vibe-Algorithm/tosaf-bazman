@@ -1,0 +1,11 @@
+# העיצוב של האפליקציה. הצבעים והגופן לקוחים מהעיצוב של אביטל (מסך "היום שלי", נובמבר 2026).
+# אחרי שינוי כאן צריך לעצור את האפליקציה ולהריץ אותה מחדש.
+[theme]
+base = "light"
+primaryColor = "#147C70"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F6F4"
+textColor = "#171B1A"
+borderColor = "#E8ECE9"
+baseRadius = "12px"
+font = "Arial, 'Noto Sans Hebrew', sans-serif"

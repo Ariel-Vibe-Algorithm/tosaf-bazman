@@ -23,6 +23,25 @@ st.markdown(
     [data-testid="stMetric"] {direction: rtl; text-align: right;}
     /* בתוך הגרפים משאירים כיוון רגיל, אחרת התוויות עולות על העמודות */
     [data-testid="stVegaLiteChart"] {direction: ltr;}
+
+    /* המסך "היום שלי" (schedule_view.py), לפי prototype/avital-prototype.html */
+    .next-card {direction: rtl; padding: 18px; border: 1px solid #DFECE8; border-radius: 20px; margin-bottom: 12px;
+                background: linear-gradient(135deg, #F8FCFA, #EEF7F4);}
+    .next-label {color: #0F6B60; font-weight: 700; font-size: 0.95rem;}
+    .next-main {display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 4px;
+                font-size: 1.6rem; font-weight: 700;}
+    .next-time, .day-time {direction: ltr; font-variant-numeric: tabular-nums;}
+    .day-row {display: flex; align-items: center; gap: 12px; direction: rtl; padding: 12px 0;
+              border-bottom: 1px solid #E8ECE9;}
+    .day-time {color: #5F6865; min-width: 3rem;}
+    .day-dot {width: 10px; height: 10px; border-radius: 50%; background: #D6DDDA; flex: none;}
+    .is-done .day-dot, .is-next .day-dot {background: #147C70;}
+    .is-next .day-dot {box-shadow: 0 0 0 4px #E7F4F1;}
+    .day-copy {flex: 1; min-width: 0;}
+    .day-name {font-weight: 700;}
+    .day-how, .day-state {color: #5F6865; font-size: 0.95rem;}
+    .is-next .day-state {color: #0F6B60; font-weight: 700;}
+    .is-done .day-name {color: #6D7672;}
     </style>""",
     unsafe_allow_html=True,
 )
@@ -52,39 +71,51 @@ def load_research() -> pd.DataFrame:
 people, rules, research = load_people(), load_rules(), load_research()
 
 # ---------------------------------------------------------------- כותרת ותובנה מרכזית
-st.title("תוסף בזמן: תזמון, מינון ורמות בדם")
-st.caption(
-    f"{len(rules)} תוספים · {len(research):,} עובדות ממחקרים ומסמכים רשמיים, כל אחת עם מקור · "
-    f"{len(people):,} מבוגרים עם בדיקות דם (NHANES, שני סבבים: 2017–2018 ו-2021–2023). כלי לימודי, לא ייעוץ רפואי."
-)
+st.title("תוסף בזמן")
+st.markdown("מתי לקחת כל תוסף, מה צריך להפריד, והאם כדאי לבדוק ויטמין D. כלי לימודי, לא ייעוץ רפואי.")
+
+# Streamlit מוחק תשובות של שדות שלא מוצגים. ההשמה הזו שומרת אותן במעבר בין מסכים ובין שלבים
+for k in [k for k in st.session_state if str(k).startswith(("s_", "r_"))]:
+    st.session_state[k] = st.session_state[k]
+
+# שני המסכים הראשונים הם למשתמש. הגרפים והמחקרים נמצאים יחד תחת "נתונים"
+VIEWS = ["היום שלי", "כדאי לבדוק ויטמין D?", "נתונים"]
+DATA_VIEWS = ["כל התוספים", "רמות בדם: ויטמין D וברזל"]
+view = st.segmented_control("מה להציג", VIEWS, default=VIEWS[0], key="view",
+                            label_visibility="collapsed") or VIEWS[0]
+data_view = None
+if view == VIEWS[2]:
+    data_view = st.segmented_control("אילו נתונים להציג", DATA_VIEWS, default=DATA_VIEWS[0],
+                                     key="data_view") or DATA_VIEWS[0]
 
 none_d = people[people.supp_vitd_mcg == 0].vitd_low.mean() * 100
 some_d = people[(people.supp_vitd_mcg > 10) & (people.supp_vitd_mcg <= 25)].vitd_low.mean() * 100
 n_sep_all = rules.separate_from.notna().sum()
-st.info(
-    f"גילינו ש-{none_d:.0f}% ממי שלא לוקחים ויטמין D מתוסף נמצאים ברמה נמוכה בדם, לעומת {some_d:.0f}% "
-    f"בקרב מי שלוקחים 10 עד 25 מק\"ג ביום. בנוסף, {n_sep_all} מתוך {len(rules)} התוספים צריכים הפרדה של "
-    "שעתיים לפחות מתוסף אחר. למשתמש זה אומר: לבדוק רמה בדם לפני שקונים תוסף, ולא לקחת את כל התוספים "
-    "יחד בבוקר. הנתונים מראים קשר ולא סיבתיות.",
-    title="התובנה המרכזית",
-)
-
-VIEWS = ["הלוח שלי: מתי לקחת", "תזמון ומינון: כל התוספים", "רמות בדם: ויטמין D וברזל",
-         "בדיקת סיכון: ויטמין D (המודל)"]
-view = st.segmented_control("מה להציג", VIEWS, default=VIEWS[0], key="view") or VIEWS[0]
+if data_view:  # התובנה שייכת לנתונים. בתצוגות האישיות היא רק דוחפת את הלוח והשאלון למטה
+    st.info(
+        f"גילינו ש-{none_d:.0f}% ממי שלא לוקחים ויטמין D מתוסף נמצאים ברמה נמוכה בדם, לעומת {some_d:.0f}% "
+        f"בקרב מי שלוקחים 10 עד 25 מק\"ג ביום. בנוסף, {n_sep_all} מתוך {len(rules)} התוספים צריכים הפרדה של "
+        "שעתיים לפחות מתוסף אחר. למשתמש זה אומר: לבדוק רמה בדם לפני שקונים תוסף, ולא לקחת את כל התוספים "
+        "יחד בבוקר. הנתונים מראים קשר ולא סיבתיות.",
+        title="התובנה המרכזית",
+    )
+    st.caption(
+        f"{len(rules)} תוספים · {len(research):,} עובדות ממחקרים ומסמכים רשמיים, כל אחת עם מקור · "
+        f"{len(people):,} מבוגרים עם בדיקות דם (NHANES, שני סבבים: 2017–2018 ו-2021–2023)."
+    )
 
 # ================================================================= תצוגה 0: הלוח היומי האישי
-if view.startswith("הלוח שלי"):
+if view == VIEWS[0]:
     from schedule_view import show_schedule_view
     show_schedule_view(rules)
 
 # ================================================================= תצוגה 3: בדיקת סיכון (המודל של M3)
-elif view.startswith("בדיקת סיכון"):
+elif view == VIEWS[1]:
     from risk_view import show_risk_view
     show_risk_view()
 
 # ================================================================= תצוגה 1: תזמון ומינון
-elif view.startswith("תזמון"):
+elif data_view == DATA_VIEWS[0]:
     with st.sidebar:
         st.header("סינון")
         cats = sorted(rules.category.unique())
@@ -98,7 +129,7 @@ elif view.startswith("תזמון"):
     rf = rules[rules.category.isin(chosen_cats) & rules.confidence.isin(chosen_conf)]
     res_f = research[research.supplement_he.isin(rf.supplement_he) & research.country.isin(chosen_countries)]
     if rf.empty:
-        st.warning("אין תוספים שמתאימים לסינון. הרחיבי את הסינון בצד.")
+        st.warning("אין תוספים שמתאימים לסינון. אפשר להרחיב את הסינון בצד.")
         st.stop()
 
     n_sep = rf.separate_from.notna().sum()
@@ -190,7 +221,7 @@ elif view.startswith("תזמון"):
 
     # ----- כרטיס לתוסף בודד
     st.subheader("כרטיס תוסף")
-    pick = st.selectbox("בחרי תוסף", rf.supplement_he.tolist())
+    pick = st.selectbox("בחירת תוסף", rf.supplement_he.tolist())
     r = rf[rf.supplement_he == pick].iloc[0]
 
     def val(x) -> str:
@@ -248,7 +279,7 @@ else:
     f = people[people.cycle.isin(chosen_cycles) & people.age_years.between(age_lo, age_hi) & people.sex.isin(sexes)
                & people.race_ethnicity.isin(chosen_races) & people.exam_season.isin(seasons)]
     if len(f) < 30:
-        st.warning("הסינון השאיר פחות מ-30 נבדקים, ולכן אי אפשר להציג תוצאות. הרחיבי את הסינון בצד.")
+        st.warning("הסינון השאיר פחות מ-30 נבדקים, ולכן אי אפשר להציג תוצאות. אפשר להרחיב את הסינון בצד.")
         st.stop()
 
     target = st.segmented_control("משתנה היעד (y)", ["ויטמין D", "ברזל (פריטין)"], default="ויטמין D",
@@ -280,7 +311,7 @@ else:
         # פריטין נמדד רק אצל חלק מהנבדקים (ב-2021–2023 רק לנשים בגילאי 18–49), ולכן ניתוחי הברזל רק עליהם
         f = f[f.iron_low.notna()]
         if len(f) < 30:
-            st.warning("בסינון הזה יש פחות מ-30 נבדקים שנמדד להם פריטין. הרחיבי את הסינון בצד.")
+            st.warning("בסינון הזה יש פחות מ-30 נבדקים שנמדד להם פריטין. אפשר להרחיב את הסינון בצד.")
             st.stop()
         st.caption(f"ניתוחי הברזל כוללים רק את {len(f):,} הנבדקים שנמדד להם פריטין. ב-2021–2023 ה-CDC מדד פריטין "
                    "רק לנשים בגילאי 18–49, ולכן גברים ונשים מבוגרות מגיעים רק מ-2017–2018.")
@@ -357,7 +388,7 @@ else:
                   .properties(height=300))
             st.altair_chart(cc, alt="בסבב 2021–2023 יותר נבדקים לוקחים תוסף ויטמין D, ופחות נמצאים ברמה נמוכה")
             st.caption("זה קשר ולא סיבתיות. בנוסף, ההרכב של המדגם שונה בין הסבבים: ב-2021–2023 ה-CDC לא דגם יותר "
-                       "אנשים מקבוצות מוצא מסוימות, כמו בסבב הקודם. כדי להשוות בהגינות, סנני בצד לקבוצת מוצא אחת.")
+                       "אנשים מקבוצות מוצא מסוימות, כמו בסבב הקודם. כדי להשוות בהגינות, אפשר לסנן בצד לקבוצת מוצא אחת.")
     else:
         with g1:
             with st.container(border=True):
@@ -403,7 +434,7 @@ else:
                .properties(height=380))
         st.altair_chart(pch, alt="ויטמין D, סידן וויטמין C הם החומרים הנפוצים ביותר בתוספים, וברזל הכי פחות")
         st.caption("סקר NHANES מודד ויטמינים ומינרלים בלבד. קריאטין ואבקת חלבון לא נמדדים בו כחומרים, "
-                   "ולכן המידע עליהם (מינון, תזמון ובטיחות) מגיע ממחקרים, בתצוגת 'תזמון ומינון'.")
+                   "ולכן המידע עליהם (מינון, תזמון ובטיחות) מגיע ממחקרים, במסך 'כל התוספים'.")
 
     # ----- ישראל
     st.subheader("מה ידוע על ישראל")
