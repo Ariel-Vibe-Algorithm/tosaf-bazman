@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#147c70">
+  <title>תוסף בזמן</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #171b1a;
+      --muted: #78817e;
+      --line: #e8ece9;
+      --paper: #fff;
+      --canvas: #f4f6f4;
+      --accent: #147c70;
+      --accent-dark: #106b61;
+      --accent-soft: #e7f4f1;
+      --danger: #a33f3f;
+      --radius: 18px;
+      font-family: Arial, "Noto Sans Hebrew", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid #147c7055;
+      outline-offset: 2px;
+    }
+
+    .app {
+      width: min(100%, 430px);
+      height: min(900px, 100vh);
+      min-height: 650px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--paper);
+      border: 1px solid #e4e9e5;
+      box-shadow: 0 20px 70px #16231d14;
+    }
+
+    .status {
+      height: 34px;
+      flex: 0 0 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      color: #333a37;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .topbar {
+      height: 54px;
+      flex: 0 0 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; }
+    .brand-mark { width: 29px; height: 29px; display: grid; place-items: center; color: var(--accent); }
+    .brand-mark svg { width: 27px; height: 27px; }
+    .profile-button {
+      width: 34px; height: 34px; display: grid; place-items: center;
+      border: 1px solid var(--line); border-radius: 50%; background: white; color: #59615e;
+    }
+
+    main { flex: 1; min-height: 0; overflow-y: auto; padding: 7px 22px 22px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .page-intro { margin: 7px 0 19px; }
+    .eyebrow { color: var(--muted); font-size: 12px; }
+    h1 { margin: 5px 0 0; font-size: 25px; letter-spacing: -.6px; }
+    h2 { margin: 0; font-size: 16px; }
+    .subheading { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+    .next-card {
+      position: relative; overflow: hidden; padding: 18px;
+      border: 1px solid #dfece8; border-radius: 20px;
+      background: linear-gradient(135deg, #f8fcfa, #eef7f4);
+    }
+    .next-card:after {
+      content: ""; position: absolute; left: -39px; top: -44px; width: 120px; height: 120px;
+      border: 1px solid #147c7015; border-radius: 50%;
+      box-shadow: 0 0 0 16px #147c7008, 0 0 0 32px #147c7005; pointer-events: none;
+    }
+    .next-label { display: flex; align-items: center; gap: 7px; color: var(--accent); font-size: 12px; font-weight: 700; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .next-info { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 18px 0 16px; }
+    .supplement-name { font-size: 22px; font-weight: 700; letter-spacing: -.4px; }
+    .supplement-note { margin-top: 5px; color: var(--muted); font-size: 12px; }
+    .time { font-size: 23px; font-weight: 700; letter-spacing: -.7px; }
+    .time-note { margin-top: 3px; color: var(--muted); font-size: 11px; text-align: left; }
+    .take-button {
+      width: 100%; min-height: 45px; display: flex; align-items: center; justify-content: center; gap: 8px;
+      border: 0; border-radius: 13px; background: var(--accent); color: white; font-size: 14px; font-weight: 700;
+    }
+    .take-button:hover, .primary:hover { background: var(--accent-dark); }
+    .take-button svg { width: 19px; height: 19px; }
+    .take-button:disabled { background: #dce5e1; color: #67736e; cursor: default; }
+
+    .progress-block { margin: 23px 1px 25px; }
+    .progress-label, .section-heading, .list-row, .supplement-row, .record-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .progress-title { font-size: 14px; font-weight: 700; }
+    .progress-count { color: var(--muted); font-size: 12px; }
+    .progress-track { height: 7px; overflow: hidden; margin-top: 11px; border-radius: 99px; background: #edf0ee; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width .25s ease; }
+    .section-heading { margin: 0 0 7px; }
+    .text-button { padding: 5px 0; border: 0; background: transparent; color: var(--accent); font-size: 12px; font-weight: 700; }
+
+    .timeline { margin-top: 6px; }
+    .timeline-row { min-height: 58px; display: flex; align-items: center; gap: 11px; border-bottom: 1px solid var(--line); }
+    .timeline-row:last-child { border-bottom: 0; }
+    .row-time { width: 42px; flex: 0 0 42px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .marker {
+      position: relative; width: 8px; height: 8px; flex: 0 0 8px;
+      border-radius: 50%; background: #d6ddda; box-shadow: 0 0 0 3px white;
+    }
+    .timeline-row:not(:last-child) .marker:after {
+      content: ""; position: absolute; top: 8px; right: 3.5px; width: 1px; height: 50px; background: var(--line);
+    }
+    .timeline-row.is-done .marker, .timeline-row.is-next .marker { background: var(--accent); }
+    .timeline-row.is-next .marker { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 5px white; }
+    .row-copy { flex: 1; min-width: 0; }
+    .row-name, .row-detail { display: block; }
+    .row-name { font-size: 13px; font-weight: 700; }
+    .row-detail { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .row-state { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .timeline-help { margin-top: 5px; color: var(--muted); font-size: 10px; }
+    .timeline-row.is-next .row-state { color: var(--accent); font-weight: 700; }
+    .timeline-row.is-done .row-name, .timeline-row.is-done .row-state { color: #9aa39f; }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 15px; }
+    .secondary {
+      min-height: 42px; border: 1px solid var(--line); border-radius: 12px;
+      background: white; color: #343c38; font-size: 12px; font-weight: 700;
+    }
+    .secondary .plus { margin-left: 4px; color: var(--accent); font-size: 16px; }
+
+    .card { margin: 0 0 13px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: white; }
+    .card.soft { background: #f8faf8; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #49514d; font-size: 12px; font-weight: 700; }
+    .field input, .field select {
+      width: 100%; height: 42px; padding: 0 11px; border: 1px solid #dfe5e1; border-radius: 10px;
+      background: white; color: var(--ink); font-size: 14px;
+    }
+    .primary {
+      min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px;
+      background: var(--accent); color: white; font-size: 13px; font-weight: 700;
+    }
+    .form-actions { display: flex; justify-content: flex-start; margin-top: 13px; }
+    .supplement-list, .record-list { margin-top: 11px; }
+    .supplement-row, .record-row { min-height: 58px; border-bottom: 1px solid var(--line); }
+    .supplement-row:last-child, .record-row:last-child { border-bottom: 0; }
+    .item-title { font-size: 13px; font-weight: 700; }
+    .item-subtitle { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .delete-button {
+      width: 32px; height: 32px; flex: 0 0 32px; border: 1px solid var(--line); border-radius: 50%;
+      background: white; color: #717a76; font-size: 17px;
+    }
+    .notice { margin-top: 12px; padding: 11px 12px; border-radius: 11px; background: var(--accent-soft); color: #315d55; font-size: 11px; line-height: 1.55; }
+    .reset-button {
+      min-height: 40px; margin-top: 12px; padding: 0 13px; border: 1px solid #ead8d8;
+      border-radius: 11px; background: white; color: var(--danger); font-size: 12px; font-weight: 700;
+    }
+    .reset-button:hover { background: #fff8f8; }
+    .empty { padding: 20px 8px; color: var(--muted); font-size: 13px; text-align: center; }
+    .settings-list { margin-top: 10px; }
+    .settings-row { min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
+    .settings-row:last-child { border-bottom: 0; }
+    .settings-row label { font-size: 13px; font-weight: 700; }
+    .settings-row input { width: 108px; height: 38px; padding: 0 8px; border: 1px solid #dfe5e1; border-radius: 9px; background: white; }
+
+    .disclaimer { margin: 17px 0 4px; color: #858d89; font-size: 10px; line-height: 1.5; text-align: center; }
+    .bottom-nav {
+      flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); padding: 9px 8px 12px;
+      border-top: 1px solid var(--line); background: white;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 2px 0;
+      border: 0; background: transparent; color: #929a96; font-size: 10px;
+    }
+    .nav-icon { font-size: 17px; line-height: 1; }
+    .nav-item.active { color: var(--accent); font-weight: 700; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 4; display: none; align-items: flex-end; justify-content: center;
+      padding: 16px; background: #10171466;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(100%, 410px); padding: 19px; border-radius: 22px 22px 18px 18px;
+      background: white; box-shadow: 0 15px 50px #0002;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; }
+    .modal-head h2 { font-size: 17px; }
+    .close-button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: #f1f3f1; font-size: 20px; }
+
+    .toast {
+      position: fixed; right: 50%; bottom: 86px; z-index: 6; transform: translate(50%, 12px);
+      max-width: calc(100vw - 32px); padding: 11px 16px; border-radius: 12px;
+      background: #17211e; color: white; font-size: 13px; opacity: 0; pointer-events: none;
+      transition: opacity .2s, transform .2s;
+    }
+    .toast.show { transform: translate(50%, 0); opacity: 1; }
+
+    @media (max-width: 480px) {
+      body { min-height: 100dvh; background: white; }
+      .app { width: 100%; height: 100dvh; min-height: 0; border: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="status" aria-hidden="true"><span>9:41</span><span>●●● ▰</span></div>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M26.5 5.5C17 5.8 9.5 8.2 7.1 14.2c-1.6 4 1.2 7.4 4.9 7.2 6.4-.3 11.6-7.5 14.5-15.9Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5.5 27c3.4-7.3 8-11.7 15.1-15.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>תוסף בזמן</span>
+      </div>
+      <button class="profile-button" type="button" aria-label="מעבר לפרופיל" data-page-link="profile">א</button>
+    </header>
+
+    <main>
+      <section class="view active" id="view-home" aria-labelledby="home-title">
+        <div class="page-intro">
+          <div class="eyebrow" id="today-date"></div>
+          <h1 id="home-title">היום שלי</h1>
+        </div>
+        <section class="next-card" aria-labelledby="next-label">
+          <div class="next-label"><span class="live-dot"></span><span id="next-label">המנה הבאה</span></div>
+          <div class="next-info">
+            <div>
+              <div class="supplement-name" id="next-name">—</div>
+              <div class="supplement-note" id="next-note">—</div>
+            </div>
+            <div>
+              <div class="time" id="next-time">--:--</div>
+              <div class="time-note" id="next-time-note"></div>
+            </div>
+          </div>
+          <button class="take-button" id="take-button" type="button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>לקחתי</span>
+          </button>
+        </section>
+
+        <section class="progress-block" aria-label="התקדמות יומית">
+          <div class="progress-label">
+            <span class="progress-title">ההתקדמות שלך היום</span>
+            <span class="progress-count" id="progress-count">0 מתוך 0 מנות</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="מנות שהושלמו" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </section>
+
+        <section aria-labelledby="schedule-title">
+          <div class="section-heading">
+            <h2 id="schedule-title">לוח זמנים</h2>
+            <button class="text-button" type="button" data-page-link="supplements">התוספים שלי</button>
+          </div>
+          <div class="timeline-help">תצוגה בלבד · הסימון מתעדכן דרך הכפתור ״לקחתי״ למעלה</div>
+          <div class="timeline" id="timeline"></div>
+        </section>
+        <div class="actions">
+          <button class="secondary" type="button" id="manual-open"><span class="plus">＋</span>הזנה ידנית</button>
+          <button class="secondary" type="button" data-page-link="supplements"><span class="plus">＋</span>הוספת תוסף</button>
+        </div>
+        <p class="disclaimer">המידע באפליקציה הוא להדגמה ואינו מחליף ייעוץ רפואי או ייעוץ של דיאטנית.</p>
+      </section>
+
+      <section class="view" id="view-supplements" aria-labelledby="supplements-title">
+        <div class="page-intro">
+          <div class="eyebrow">הניהול האישי שלך</div>
+          <h1 id="supplements-title">התוספים שלי</h1>
+          <p class="subheading">הוסיפי את התוספים שאת נוטלת ואת השעה שנוחה לך.</p>
+        </div>
+        <form class="card soft" id="supplement-form">
+          <h2>הוספת תוסף</h2>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="supplement-input">שם התוסף</label>
+              <input id="supplement-input" name="name" required maxlength="45" placeholder="למשל, ויטמין D">
+            </div>
+            <div class="field">
+              <label for="supplement-time">שעה מועדפת</label>
+              <input id="supplement-time" name="time" type="time" value="13:30" required>
+            </div>
+            <div class="field">
+              <label for="supplement-reason">סיבה</label>
+              <select id="supplement-reason" name="reason">
+                <option>המלצה רפואית</option>
+                <option>ביצועים</option>
+                <option>שינה</option>
+                <option>שמירה כללית</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions"><button class="primary" type="submit">הוספת תוסף</button></div>
+        </form>
+
+        <section class="card" aria-labelledby="my-list-title">
+          <div class="section-heading"><h2 id="my-list-title">הרשימה שלי</h2><span class="progress-count" id="supplement-count"></span></div>
+          <div class="supplement-list" id="supplement-list"></div>
+        </section>
+        <div class="notice">הצעות התזמון הן להדגמת הממשק בלבד. יש לפעול לפי ההנחיות שקיבלת מאיש/אשת מקצוע.</div>
+      </section>
+
+      <section class="view" id="view-data" aria-labelledby="data-title">
+        <div class="page-intro">
+          <div class="eyebrow">מעקב אישי</div>
+          <h1 id="data-title">נתונים ובדיקות</h1>
+          <p class="subheading">תיעוד תוצאות בדיקות במקום אחד, כדי שתוכלי להתייחס אליהן בשיחה עם גורם מקצועי.</p>
+        </div>
+        <form class="card soft" id="test-form">
+          <h2>הוספת תוצאת בדיקה</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="test-name">בדיקה</label>
+              <select id="test-name" name="test" required>
+                <option value="ויטמין D">ויטמין D</option>
+                <option value="פריטין">פריטין</option>
+                <option value="ויטמין B12">ויטמין B12</option>
+                <option value="אחר">אחר</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="test-value">תוצאה</label>
+              <input id="test-value" name="value" required inputmode="decimal" placeholder="ערך">
+            </div>
+            <div class="field">
+              <label for="test-unit">יחידות</label>
+              <input id="test-unit" name="unit" maxlength="12" placeholder="למשל nmol/L">
+            </div>
+            <div class="field">
+              <label for="test-date">תאריך בדיקה</label>
+              <input id="test-date" name="date" type="date" required>
+            </div>
+          </div>
+          <div class="form-actions"><button class="primary" type="submit">שמירת תוצאה</button></div>
+        </form>
+        <section class="card" aria-labelledby="test-list-title">
+          <div class="section-heading"><h2 id="test-list-title">התוצאות שלי</h2></div>
+          <div class="record-list" id="test-list"></div>
+        </section>
+        <section class="card" aria-labelledby="intake-list-title">
+          <div class="section-heading"><h2 id="intake-list-title">יומן נטילה</h2></div>
+          <div class="record-list" id="intake-list"></div>
+        </section>
+        <section class="card">
+          <h2>הערכת סיכון לחוסר</h2>
+          <p class="subheading">השאלון והמודל נמצאים בתכנון. הערכת סיכון אינה אבחנה ואינה מחליפה בדיקת דם או ייעוץ מקצועי.</p>
+        </section>
+      </section>
+
+      <section class="view" id="view-profile" aria-labelledby="profile-title">
+        <div class="page-intro">
+          <div class="eyebrow">הגדרות אישיות</div>
+          <h1 id="profile-title">השגרה שלי</h1>
+          <p class="subheading">השעות נשמרות כאן כחלק מההגדרות האישיות. אפשר לעדכן אותן בכל עת.</p>
+        </div>
+        <form class="card" id="routine-form">
+          <h2>השעות הרגילות שלי</h2>
+          <div class="settings-list">
+            <div class="settings-row"><label for="wake-time">קימה</label><input id="wake-time" name="wake" type="time"></div>
+            <div class="settings-row"><label for="breakfast-time">ארוחת בוקר</label><input id="breakfast-time" name="breakfast" type="time"></div>
+            <div class="settings-row"><label for="lunch-time">ארוחת צהריים</label><input id="lunch-time" name="lunch" type="time"></div>
+            <div class="settings-row"><label for="dinner-time">ארוחת ערב</label><input id="dinner-time" name="dinner" type="time"></div>
+            <div class="settings-row"><label for="workout-time">אימון</label><input id="workout-time" name="workout" type="time"></div>
+            <div class="settings-row"><label for="sleep-time">שינה</label><input id="sleep-time" name="sleep" type="time"></div>
+          </div>
+          <div class="form-actions"><button class="primary" type="submit">שמירת השגרה</button></div>
+        </form>
+        <section class="card soft">
+          <h2>הערה חשובה</h2>
+          <p class="subheading">האפליקציה היא אב־טיפוס לימודי. היא לא מאבחנת חוסרים ולא מחליפה הנחיות רפואיות.</p>
+        </section>
+        <section class="card">
+          <h2>איפוס ההדגמה</h2>
+          <p class="subheading">החזרת התוספים, הסימונים, הבדיקות והשעות לנתוני ההתחלה במכשיר הזה.</p>
+          <button class="reset-button" id="reset-open" type="button">איפוס נתוני הדגמה</button>
+        </section>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="ניווט ראשי">
+      <button class="nav-item active" type="button" data-page="home"><span class="nav-icon">⌂</span><span>היום</span></button>
+      <button class="nav-item" type="button" data-page="supplements"><span class="nav-icon">▤</span><span>התוספים</span></button>
+      <button class="nav-item" type="button" data-page="data"><span class="nav-icon">◷</span><span>נתונים</span></button>
+      <button class="nav-item" type="button" data-page="profile"><span class="nav-icon">○</span><span>פרופיל</span></button>
+    </nav>
+  </div>
+
+  <div class="modal-backdrop" id="manual-modal" role="presentation">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="manual-title">
+      <div class="modal-head">
+        <h2 id="manual-title">דיווח על מנה</h2>
+        <button class="close-button" id="manual-close" type="button" aria-label="סגירה">×</button>
+      </div>
+      <form id="manual-form">
+        <div class="form-grid">
+          <div class="field full">
+            <label for="manual-supplement">תוסף</label>
+            <select id="manual-supplement" name="supplement"></select>
+          </div>
+          <div class="field full">
+            <label for="manual-time">שעת נטילה</label>
+            <input id="manual-time" name="time" type="time" required>
+          </div>
+        </div>
+        <div class="form-actions"><button class="primary" type="submit">שמירת דיווח</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="reset-modal" role="presentation">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+      <div class="modal-head">
+        <h2 id="reset-modal-title">לאפס את ההדגמה?</h2>
+        <button class="close-button" id="reset-close" type="button" aria-label="סגירה">×</button>
+      </div>
+      <p class="subheading">הנתונים שהזנת באב־טיפוס הזה יוחלפו בנתוני ההתחלה.</p>
+      <div class="actions">
+        <button class="secondary" id="reset-cancel" type="button">ביטול</button>
+        <button class="primary" id="reset-confirm" type="button">כן, לאפס</button>
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORE_KEY = "tosaf-bazman-prototype-v1";
+      var todayKey = new Date().toISOString().slice(0, 10);
+      var stateLoadFailed = false;
+      var defaults = {
+        supplements: [
+          { id: "iron", name: "ברזל", time: "08:00", reason: "המלצה רפואית", note: "עם ויטמין C" },
+          { id: "vitamin-d", name: "ויטמין D", time: "13:30", reason: "המלצה רפואית", note: "עם ארוחת הצהריים" },
+          { id: "creatine", name: "קריאטין", time: "17:30", reason: "ביצועים", note: "אחרי האימון" },
+          { id: "magnesium", name: "מגנזיום", time: "22:00", reason: "שינה", note: "לקראת השינה" }
+        ],
+        taken: { iron: true },
+        takenDate: todayKey,
+        tests: [],
+        logs: [{ id: "seed-iron", name: "ברזל", time: "08:00", date: todayKey }],
+        routine: { wake: "07:00", breakfast: "08:30", lunch: "13:30", dinner: "19:30", workout: "17:00", sleep: "23:30" }
+      };
+
+      function cloneDefaults() {
+        return JSON.parse(JSON.stringify(defaults));
+      }
+
+      function loadState() {
+        try {
+          var saved = window.localStorage.getItem(STORE_KEY);
+          if (!saved) return cloneDefaults();
+          var parsed = JSON.parse(saved);
+          if (!parsed || !Array.isArray(parsed.supplements) || !parsed.routine) return cloneDefaults();
+          if (parsed.takenDate !== todayKey) {
+            parsed.taken = {};
+            parsed.takenDate = todayKey;
+          }
+          parsed.tests = Array.isArray(parsed.tests) ? parsed.tests : [];
+          parsed.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+          parsed.taken = parsed.taken || {};
+          return parsed;
+        } catch (error) {
+          stateLoadFailed = true;
+          return cloneDefaults();
+        }
+      }
+
+      var state = loadState();
+      var toast = document.getElementById("toast");
+      var toastTimer;
+      var modal = document.getElementById("manual-modal");
+      var resetModal = document.getElementById("reset-modal");
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORE_KEY, JSON.stringify(state));
+        } catch (error) {
+          showToast("לא הצלחנו לשמור במכשיר הזה. הנתונים יישארו פתוחים כל עוד המסך פתוח.");
+        }
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () { toast.classList.remove("show"); }, 2600);
+      }
+
+      function formatDate(date) {
+        return new Intl.DateTimeFormat("he-IL", { weekday: "long", day: "numeric", month: "long" }).format(date);
+      }
+
+      function sortedSupplements() {
+        return state.supplements.slice().sort(function (a, b) { return a.time.localeCompare(b.time); });
+      }
+
+      function currentNext() {
+        return sortedSupplements().find(function (item) { return !state.taken[item.id]; });
+      }
+
+      function renderHome() {
+        var dateText = document.getElementById("today-date");
+        dateText.textContent = formatDate(new Date()) + " · נתוני הדגמה";
+        var items = sortedSupplements();
+        var completed = items.filter(function (item) { return state.taken[item.id]; }).length;
+        var next = currentNext();
+        var nextName = document.getElementById("next-name");
+        var nextNote = document.getElementById("next-note");
+        var nextTime = document.getElementById("next-time");
+        var nextTimeNote = document.getElementById("next-time-note");
+        var nextLabel = document.getElementById("next-label");
+        var takeButton = document.getElementById("take-button");
+
+        document.getElementById("progress-count").textContent = completed + " מתוך " + items.length + " מנות";
+        document.getElementById("progress-fill").style.width = (items.length ? completed / items.length * 100 : 0) + "%";
+        var progress = document.querySelector('[role="progressbar"]');
+        progress.setAttribute("aria-valuemax", items.length);
+        progress.setAttribute("aria-valuenow", completed);
+
+        if (next) {
+          nextLabel.textContent = "המנה הבאה";
+          nextName.textContent = next.name;
+          nextNote.textContent = next.note || next.reason || "לפי לוח היום שלך";
+          nextTime.textContent = next.time;
+          nextTimeNote.textContent = "";
+          takeButton.disabled = false;
+          takeButton.setAttribute("aria-label", "סימון " + next.name + " כנלקח");
+        } else {
+          nextLabel.textContent = items.length ? "סיימת להיום" : "מתחילים כאן";
+          nextName.textContent = items.length ? "כל הכבוד!" : "הוסיפי תוסף";
+          nextNote.textContent = items.length ? "כל המנות להיום סומנו" : "בני את הרשימה האישית שלך";
+          nextTime.textContent = items.length ? "✓" : "＋";
+          nextTimeNote.textContent = "";
+          takeButton.disabled = true;
+          takeButton.setAttribute("aria-label", "אין מנות לסימון");
+        }
+
+        var timeline = document.getElementById("timeline");
+        timeline.replaceChildren();
+        if (!items.length) {
+          timeline.innerHTML = '<div class="empty">עדיין אין תוספים בלוח שלך. הוסיפי תוסף כדי להתחיל.</div>';
+          return;
+        }
+        items.forEach(function (item) {
+          var isDone = Boolean(state.taken[item.id]);
+          var row = document.createElement("div");
+          row.className = "timeline-row" + (isDone ? " is-done" : item.id === (next && next.id) ? " is-next" : "");
+          row.innerHTML =
+            '<span class="row-time"></span>' +
+            '<span class="marker" aria-hidden="true"></span>' +
+            '<span class="row-copy"><span class="row-name"></span><span class="row-detail"></span></span>' +
+            '<span class="row-state"></span>';
+          row.querySelector(".row-time").textContent = item.time;
+          row.querySelector(".row-name").textContent = item.name;
+          row.querySelector(".row-detail").textContent = item.note || item.reason || "";
+          row.querySelector(".row-state").textContent = isDone ? "✓ נלקח" : item.id === (next && next.id) ? "הבא" : "בהמשך";
+          timeline.appendChild(row);
+        });
+      }
+
+      function renderSupplements() {
+        var list = document.getElementById("supplement-list");
+        list.replaceChildren();
+        document.getElementById("supplement-count").textContent = state.supplements.length + " תוספים";
+        if (!state.supplements.length) {
+          list.innerHTML = '<div class="empty">הרשימה ריקה כרגע.</div>';
+        }
+        state.supplements.forEach(function (item) {
+          var row = document.createElement("div");
+          row.className = "supplement-row";
+          row.innerHTML = '<div><div class="item-title"></div><div class="item-subtitle"></div></div><button class="delete-button" type="button" aria-label="הסרת תוסף">×</button>';
+          row.querySelector(".item-title").textContent = item.name;
+          row.querySelector(".item-subtitle").textContent = item.time + " · " + (item.reason || "ללא סיבה שנבחרה");
+          row.querySelector("button").addEventListener("click", function () {
+            state.supplements = state.supplements.filter(function (supplement) { return supplement.id !== item.id; });
+            delete state.taken[item.id];
+            saveState();
+            renderAll();
+            showToast(item.name + " הוסר מהרשימה");
+          });
+          list.appendChild(row);
+        });
+        var select = document.getElementById("manual-supplement");
+        select.replaceChildren();
+        if (!state.supplements.length) {
+          var emptyOption = document.createElement("option");
+          emptyOption.value = "";
+          emptyOption.textContent = "הוסיפי קודם תוסף";
+          select.appendChild(emptyOption);
+        } else {
+          sortedSupplements().forEach(function (item) {
+            var option = document.createElement("option");
+            option.value = item.id;
+            option.textContent = item.name;
+            select.appendChild(option);
+          });
+        }
+      }
+
+      function renderTests() {
+        var list = document.getElementById("test-list");
+        list.replaceChildren();
+        if (!state.tests.length) {
+          list.innerHTML = '<div class="empty">עדיין לא נשמרו תוצאות.</div>';
+          return;
+        }
+        state.tests.slice().reverse().forEach(function (test) {
+          var row = document.createElement("div");
+          row.className = "record-row";
+          row.innerHTML = '<div><div class="item-title"></div><div class="item-subtitle"></div></div><div class="item-title record-value"></div>';
+          row.querySelector(".item-title").textContent = test.name;
+          row.querySelector(".item-subtitle").textContent = new Date(test.date + "T12:00:00").toLocaleDateString("he-IL");
+          row.querySelector(".record-value").textContent = test.value + (test.unit ? " " + test.unit : "");
+          list.appendChild(row);
+        });
+      }
+
+      function renderLogs() {
+        var list = document.getElementById("intake-list");
+        list.replaceChildren();
+        if (!state.logs.length) {
+          list.innerHTML = '<div class="empty">עדיין אין דיווחי נטילה.</div>';
+          return;
+        }
+        state.logs.slice().reverse().forEach(function (log) {
+          var row = document.createElement("div");
+          row.className = "record-row";
+          row.innerHTML = '<div><div class="item-title"></div><div class="item-subtitle"></div></div><div class="item-title record-value"></div>';
+          row.querySelector(".item-title").textContent = log.name;
+          row.querySelector(".item-subtitle").textContent = new Date(log.date + "T12:00:00").toLocaleDateString("he-IL");
+          row.querySelector(".record-value").textContent = log.time;
+          list.appendChild(row);
+        });
+      }
+
+      function renderRoutine() {
+        Object.keys(state.routine).forEach(function (key) {
+          var input = document.querySelector('[name="' + key + '"]');
+          if (input) input.value = state.routine[key] || "";
+        });
+      }
+
+      function renderAll() {
+        renderHome();
+        renderSupplements();
+        renderTests();
+        renderLogs();
+        renderRoutine();
+      }
+
+      function goTo(page) {
+        document.querySelectorAll(".view").forEach(function (view) { view.classList.remove("active"); });
+        var view = document.getElementById("view-" + page);
+        if (!view) return;
+        view.classList.add("active");
+        document.querySelectorAll(".nav-item").forEach(function (button) {
+          button.classList.toggle("active", button.dataset.page === page);
+        });
+        document.querySelector("main").scrollTop = 0;
+      }
+
+      document.querySelectorAll("[data-page]").forEach(function (button) {
+        button.addEventListener("click", function () { goTo(button.dataset.page); });
+      });
+      document.querySelectorAll("[data-page-link]").forEach(function (button) {
+        button.addEventListener("click", function () { goTo(button.dataset.pageLink); });
+      });
+
+      document.getElementById("take-button").addEventListener("click", function () {
+        var item = currentNext();
+        if (!item) return;
+        state.taken[item.id] = true;
+        state.logs.push({
+          id: "log-" + Date.now(),
+          name: item.name,
+          time: new Date().toTimeString().slice(0, 5),
+          date: todayKey
+        });
+        saveState();
+        renderHome();
+        showToast(item.name + " סומן כנלקח");
+      });
+
+      document.getElementById("supplement-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var form = event.currentTarget;
+        var data = new FormData(form);
+        var name = String(data.get("name") || "").trim();
+        var time = String(data.get("time") || "");
+        if (!name || !time) {
+          showToast("יש למלא שם תוסף ושעה");
+          return;
+        }
+        var id = "supp-" + Date.now();
+        state.supplements.push({
+          id: id,
+          name: name,
+          time: time,
+          reason: String(data.get("reason") || ""),
+          note: "לפי ההעדפה שלך"
+        });
+        saveState();
+        form.reset();
+        document.getElementById("supplement-time").value = "13:30";
+        renderAll();
+        showToast(name + " נוסף לרשימה");
+      });
+
+      document.getElementById("manual-open").addEventListener("click", function () {
+        if (!state.supplements.length) {
+          showToast("הוסיפי תוסף לפני דיווח על מנה");
+          goTo("supplements");
+          return;
+        }
+        document.getElementById("manual-time").value = new Date().toTimeString().slice(0, 5);
+        modal.classList.add("open");
+        document.getElementById("manual-supplement").focus();
+      });
+
+      function closeModal() {
+        modal.classList.remove("open");
+        document.getElementById("manual-open").focus();
+      }
+      document.getElementById("manual-close").addEventListener("click", closeModal);
+      modal.addEventListener("click", function (event) {
+        if (event.target === modal) closeModal();
+      });
+      function closeResetModal() {
+        resetModal.classList.remove("open");
+        document.getElementById("reset-open").focus();
+      }
+      document.getElementById("reset-open").addEventListener("click", function () {
+        resetModal.classList.add("open");
+        document.getElementById("reset-cancel").focus();
+      });
+      document.getElementById("reset-close").addEventListener("click", closeResetModal);
+      document.getElementById("reset-cancel").addEventListener("click", closeResetModal);
+      resetModal.addEventListener("click", function (event) {
+        if (event.target === resetModal) closeResetModal();
+      });
+      document.getElementById("reset-confirm").addEventListener("click", function () {
+        state = cloneDefaults();
+        saveState();
+        renderAll();
+        closeResetModal();
+        goTo("home");
+        showToast("ההדגמה אופסה לנתוני ההתחלה");
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && modal.classList.contains("open")) closeModal();
+        if (event.key === "Escape" && resetModal.classList.contains("open")) closeResetModal();
+      });
+
+      document.getElementById("manual-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var supplementId = document.getElementById("manual-supplement").value;
+        var item = state.supplements.find(function (supplement) { return supplement.id === supplementId; });
+        if (!item) {
+          showToast("לא נמצאו תוספים לדיווח");
+          closeModal();
+          return;
+        }
+        state.taken[item.id] = true;
+        state.logs.push({
+          id: "log-" + Date.now(),
+          name: item.name,
+          time: document.getElementById("manual-time").value,
+          date: todayKey
+        });
+        saveState();
+        renderHome();
+        closeModal();
+        showToast("הדיווח על " + item.name + " נשמר");
+      });
+
+      document.getElementById("test-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var data = new FormData(event.currentTarget);
+        var value = String(data.get("value") || "").trim();
+        var date = String(data.get("date") || "");
+        if (!value || !date) {
+          showToast("יש למלא תוצאה ותאריך");
+          return;
+        }
+        state.tests.push({
+          name: String(data.get("test") || ""),
+          value: value,
+          unit: String(data.get("unit") || "").trim(),
+          date: date
+        });
+        saveState();
+        event.currentTarget.reset();
+        document.getElementById("test-date").value = todayKey;
+        renderTests();
+        showToast("תוצאת הבדיקה נשמרה");
+      });
+
+      document.getElementById("routine-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var data = new FormData(event.currentTarget);
+        state.routine = {
+          wake: String(data.get("wake") || ""),
+          breakfast: String(data.get("breakfast") || ""),
+          lunch: String(data.get("lunch") || ""),
+          dinner: String(data.get("dinner") || ""),
+          workout: String(data.get("workout") || ""),
+          sleep: String(data.get("sleep") || "")
+        };
+        saveState();
+        showToast("השגרה נשמרה");
+      });
+
+      document.getElementById("test-date").value = todayKey;
+      renderAll();
+      if (stateLoadFailed) {
+        showToast("לא הצלחנו לקרוא נתונים קודמים. נטענו נתוני הדגמה.");
+      }
+    }());
+  </script>
+</body>
+</html>
