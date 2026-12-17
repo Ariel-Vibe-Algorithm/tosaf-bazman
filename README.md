@@ -502,7 +502,7 @@ python scripts/make_xlsx.py data/timing_rules.csv docs/timing_rules.xlsx  # גר
 |---|---|---|---|
 | רן רפאילוב | מדעי הבריאות, מדעי התזונה, שנה א׳ | מתכנת: ריפו, Streamlit, עבודה עם Claude | [refaeloveran](https://github.com/refaeloveran) |
 | פולינה שיפיצין | מדעי הבריאות, מדעי התזונה, שנה א׳ | נתונים ומוצר: איסוף וניקוי NHANES, טבלת המחקרים, טבלת כללי התזמון, Data Card והדשבורד | [polina414](https://github.com/polina414) |
-| אביטל מגנצא | מדעי הבריאות, מדעי התזונה, שנה א׳ | UX/UI: מה המשתמש רואה, עיצוב הדשבורד וההדגמה | (להשלים) |
+| אביטל מגנצא | מדעי הבריאות, מדעי התזונה, שנה א׳ | UX/UI: מה המשתמש רואה, עיצוב הדשבורד וההדגמה | [avitalmag](https://github.com/avitalmag) |
 
 > כל חברי הצוות כותבים קוד עם Claude, וכל אחד עושה commit מהחשבון שלו.
 
