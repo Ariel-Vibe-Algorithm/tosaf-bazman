@@ -1,11 +1,11 @@
-# העיצוב של האפליקציה. הצבעים והגופן לקוחים מהעיצוב של אביטל (מסך "היום שלי", נובמבר 2026).
+# העיצוב של האפליקציה: "כהה וממוקד" (בחירה של אביטל, 17/12/2026). שאר העיצוב ב-style.css.
 # אחרי שינוי כאן צריך לעצור את האפליקציה ולהריץ אותה מחדש.
 [theme]
-base = "light"
-primaryColor = "#147C70"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F6F4"
-textColor = "#171B1A"
-borderColor = "#E8ECE9"
-baseRadius = "12px"
-font = "Arial, 'Noto Sans Hebrew', sans-serif"
+base = "dark"
+primaryColor = "#56D8B8"
+backgroundColor = "#0D1211"
+secondaryBackgroundColor = "#1A2321"
+textColor = "#F2F6F4"
+borderColor = "#2A3633"
+baseRadius = "14px"
+font = "Rubik:https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap, Arial, sans-serif"

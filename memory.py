@@ -1,0 +1,69 @@
+"""שמירת הלוח האישי בדפדפן של המשתמש (localStorage), כדי שרענון או סגירה לא ימחקו אותו.
+
+נשמר רק במכשיר עצמו, ושום דבר לא נשלח לשרת לשמירה: התוספים שנבחרו, הסיבות, השעות והסימונים של היום.
+התשובות לשאלון ויטמין D (גיל, משקל ועוד) לא נשמרות בכוונה.
+"""
+import json
+from datetime import date, time
+
+import pandas as pd
+import streamlit as st
+
+KEY = "tosaf_bazman_v1"
+TIMES = ("s_wake", "s_bf", "s_lunch", "s_dinner", "s_sleep", "s_workout")
+
+_browser = st.components.v2.component("tosaf_memory", js="""
+export default function({ data, setStateValue }) {
+  const { key, save } = data;
+  try {
+    if (save) localStorage.setItem(key, save);
+    else setStateValue("loaded", localStorage.getItem(key) || "{}");
+  } catch (e) { if (!save) setStateValue("loaded", "{}"); }  // דפדפן שחוסם שמירה: ממשיכים בלי
+}""")
+
+
+def _pack() -> str:
+    s = st.session_state
+    keep = {k: v for k, v in s.items() if str(k).startswith("s_")}
+    keep = {k: v.strftime("%H:%M") if isinstance(v, time) else v for k, v in keep.items()}
+    return json.dumps({**keep, "taken_date": s["taken_date"].isoformat()}, ensure_ascii=False, sort_keys=True)
+
+
+def unpack(text: str, names: set, reasons: list) -> dict:
+    """מה ששמור, אחרי בדיקה. ערך לא תקין (למשל תוסף שהוסר מהטבלה) פשוט לא נטען."""
+    try:
+        raw = json.loads(text)
+        raw = raw if isinstance(raw, dict) else {}
+    except ValueError:
+        return {}
+    out = {}
+    for k, v in raw.items():
+        try:
+            if k in TIMES:
+                out[k] = time.fromisoformat(v)
+            elif k == "taken_date":
+                out[k] = date.fromisoformat(v)
+            elif k == "s_chosen":
+                out[k] = [x for x in v if x in names]
+            elif k == "s_taken":
+                out[k] = [x for x in v if isinstance(x, str)]
+            elif (k == "s_big" and v in ("lunch", "dinner")) or (k == "s_has_workout" and isinstance(v, bool)) \
+                    or (k.startswith("s_reason_") and v in reasons):
+                out[k] = v
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def remember(rules: pd.DataFrame, reasons: list):
+    """קוראים פעם אחת בכל הרצה, לפני כל השדות. בפעם הראשונה טוען, ואחר כך שומר כל שינוי."""
+    state = st.session_state
+
+    def load():
+        if not state.get("restored"):
+            state.update(unpack(state["memory"].get("loaded") or "{}", set(rules.supplement_he), reasons))
+            state["restored"] = True
+
+    with st.container(key="memory_box" if state.get("restored") else "memory_wait"):
+        _browser(key="memory", data={"key": KEY, "save": _pack() if state.get("restored") else None},
+                 on_loaded_change=load)

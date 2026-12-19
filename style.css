@@ -1,0 +1,187 @@
+/* העיצוב של האפליקציה, לפי prototype/avital-prototype.html. הצבעים הכלליים ב-.streamlit/config.toml */
+
+/* מסגרת: רוחב של טלפון, גם במחשב. הסרגל העליון של Streamlit מוסתר */
+[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display: none !important;}
+[data-testid="stAppViewContainer"], [data-testid="stApp"] {background: #070A09;}
+.block-container {max-width: 460px !important; min-height: 100dvh; padding: 14px 20px 112px !important;
+                  background: #0D1211; direction: rtl; text-align: right;}
+
+/* מימין לשמאל */
+[data-testid="stMarkdownContainer"], [data-testid="stMarkdownContainer"] :is(p, li, h1, h2, h3, h4, div, span),
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {direction: rtl; text-align: right;}
+[data-testid="stCaptionContainer"] {width: 100%;}
+[data-testid="stMarkdownContainer"] ul {padding: 0 1.3rem 0 0; margin-right: 0;}
+[data-testid="stMetric"] {direction: rtl; text-align: right;}
+button [data-testid="stMarkdownContainer"] p {text-align: center;}
+[data-testid="stMarkdownContainer"] :is(.next-time, .day-time) {direction: ltr;}
+/* שעות, סרגלים וגרפים נשארים משמאל לימין, אחרת 07:00 מוצג כ-00:07 */
+[data-testid="stTimeInput"] > div:not(:has(label)), [data-testid="stTimeInput"] > div:not(:has(label)) * {direction: ltr;}
+[data-testid="stSlider"] > div:not(:has(label)), [data-testid="stSliderTickBar"], [data-testid="stVegaLiteChart"] {direction: ltr;}
+[data-testid="stTooltipIcon"] {margin-right: 6px;}
+
+/* Streamlit מקטין את הרווח אחרי טקסט. ברכיבים שלנו זה גורם לחפיפה */
+[data-testid="stMarkdownContainer"]:has(> :is(.win-title, .brand, .next-label, .score, .day-list)) {margin-bottom: 0 !important;}
+
+/* שדות זה לצד זה, גם בטלפון */
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]) {flex-wrap: nowrap; gap: 12px;}
+[data-testid="stColumn"] {min-width: 0 !important;}
+[data-testid="stButtonGroup"] button {border-radius: 12px !important; border: 1px solid #34413D !important;
+                                      margin: 0 0 4px 6px !important;}
+[data-testid="stButtonGroup"] button:is([aria-checked="true"], [aria-pressed="true"]) {border-color: #56D8B8 !important;}
+
+[data-testid="stElementToolbar"]:has([aria-label*="ullscreen"]) {display: none;}
+
+/* כותרת של חלון */
+.win-title {font-size: 1.55rem; font-weight: 700; line-height: 1.25;}
+.win-sub {color: #A3B3AE; font-size: .95rem; margin-top: 4px;}
+.st-key-back button {padding: 0; min-height: 36px; color: #56D8B8;}
+
+/* הסרגל למטה */
+.st-key-bottom_nav {position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 100;
+                    width: min(100vw, 460px) !important; max-width: 460px; flex-wrap: nowrap !important; gap: 0 !important;
+                    padding: 6px 6px 24px; background: #0D1211; border-top: 1px solid #222D2A; direction: rtl;}
+.st-key-bottom_nav::after {content: "כלי לימודי, לא ייעוץ רפואי"; position: absolute; bottom: 5px; left: 0; right: 0;
+                           text-align: center; font-size: .72rem; color: #A3B3AE;}
+.st-key-bottom_nav > div {flex: 1 1 0 !important; min-width: 0 !important; width: auto !important;}
+.st-key-bottom_nav button {width: 100%; min-height: 50px; padding: 4px 0; background: transparent !important;
+                           border: 0 !important; box-shadow: none !important; color: #A3B3AE !important;}
+.st-key-bottom_nav button > div, .st-key-bottom_nav button > div > span {display: flex; flex-direction: column;
+                                                                         align-items: center; gap: 2px;}
+.st-key-bottom_nav button [data-testid="stIconMaterial"] {font-size: 1.5rem; margin: 0;}
+.st-key-bottom_nav button p {font-size: .76rem; white-space: nowrap;}
+.st-key-bottom_nav button[kind="primary"] {color: #56D8B8 !important;}
+.st-key-bottom_nav button[kind="primary"] p {font-weight: 700;}
+
+/* צבע לכל סוג תוסף, ואריח עם אייקון */
+.c0, [class*="_c0_"] {--k: #F5B95F;} .c1, [class*="_c1_"] {--k: #7FA9F0;} .c2, [class*="_c2_"] {--k: #F29CB7;}
+.c3, [class*="_c3_"] {--k: #C3A3F2;} .c4, [class*="_c4_"] {--k: #FF9B7A;} .c5, [class*="_c5_"] {--k: #8FD27F;}
+.c6, [class*="_c6_"], [class*="_done_"] {--k: #56D8B8;}
+[data-testid="stMarkdownContainer"] .tile {flex: none; width: 48px; height: 48px; border-radius: 15px; display: grid;
+  place-items: center; text-align: center; direction: ltr; overflow: hidden; font: 400 27px/1 "Material Symbols Rounded";
+  font-feature-settings: "liga"; color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent);}
+
+/* תפריט: אריחים, שניים בשורה */
+.st-key-menu {display: grid !important; grid-template-columns: 1fr 1fr; gap: 12px;}
+.st-key-menu > div {width: 100% !important;}
+.st-key-menu button {height: 132px; padding: 16px; border-radius: 22px; background: #1A2321; border-color: transparent;
+                     justify-content: flex-start; align-items: stretch;}
+.st-key-menu button > div, .st-key-menu button > div > span {width: 100%; height: 100%; display: flex; flex-direction: column;
+                                                             justify-content: space-between; align-items: flex-start;}
+.st-key-menu button p {text-align: right; color: #A3B3AE; font-size: .88rem; line-height: 1.35;}
+.st-key-menu button p strong {display: block; color: #F2F6F4; font-size: 1.05rem; font-weight: 600;}
+.st-key-menu button [data-testid="stIconMaterial"] {color: #56D8B8; font-size: 2rem;}
+.st-key-menu button:hover {background: #22302C; border-color: transparent;}
+
+/* כרטיסים, בחירות ומדדים: משטח מלא במקום קו מתאר */
+[data-testid="stMetric"] {background: #1A2321; border: 0; border-radius: 20px;}
+[data-testid="stMetricValue"] {font-weight: 600;}
+[data-testid="stExpander"] details {background: #1A2321; border: 0; border-radius: 18px;}
+[data-testid="stRadio"] [role="radiogroup"] {gap: 8px;}
+[data-testid="stRadio"] [role="radiogroup"] label {margin: 0; padding: 10px 18px; border-radius: 14px; background: #1A2321;
+                                                   border: 1.5px solid transparent;}
+[data-testid="stRadio"] [role="radiogroup"] label > div:first-child {display: none;}
+[data-testid="stRadio"] [role="radiogroup"] label:has(input:checked) {border-color: #56D8B8; background: #1C3B34;}
+[data-testid="stRadio"] [role="radiogroup"] label:has(input:focus-visible) {outline: 2px solid #F2F6F4; outline-offset: 2px;}
+
+/* כפתור ראשי: טקסט כהה על הצבע הבהיר */
+button[kind="primary"]:not(.st-key-bottom_nav *), button[kind="primary"]:not(.st-key-bottom_nav *) p {color: #06231D !important;}
+button[kind="primary"]:not(.st-key-bottom_nav *) p {font-weight: 600;}
+[data-baseweb="tag"], [data-baseweb="tag"] * {color: #06231D !important;}
+
+/* המסך הראשי: בלי גלילה, והתוכן מתפזר על כל הגובה */
+.stApp:has(.st-key-win_home_main) [data-testid="stMain"] {overflow: hidden;}
+.stApp:has(.st-key-win_home_main) .block-container {height: 100dvh; overflow: hidden;}
+.st-key-win_home_main {min-height: calc(100dvh - 150px); justify-content: space-evenly; gap: 10px;}
+.brand {display: flex; justify-content: space-between; align-items: center; gap: 12px;}
+.brand b {display: flex; align-items: center; gap: 9px; font-size: 1.15rem; font-weight: 600;}
+.brand img {width: 30px; height: 32px;}
+.brand > span {color: #A3B3AE; font-size: .95rem;}
+
+/* הטבעת, ובתוכה כמה נלקחו מתוך כמה */
+.score {position: relative; width: clamp(150px, 33dvh, 290px); aspect-ratio: 1; margin: 0 auto;}
+.score img {width: 100%; height: 100%; display: block; max-width: none;}
+.score .in {position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;}
+[data-testid="stMarkdownContainer"] .score :is(div, span) {text-align: center;}
+[data-testid="stMarkdownContainer"] .score :is(.num, .num span) {direction: ltr;}
+.score .num {font-size: clamp(2.6rem, 9.5dvh, 5.2rem); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;}
+.score .num span {color: #A3B3AE; font-size: .55em; font-weight: 400;}
+.score .cap {color: #A3B3AE; margin-top: 4px;}
+
+/* ציר השעות: שעה, נקודה על קו, ושורה עם עיגול לסימון */
+.st-key-axis {gap: 0;}
+.st-key-axis > div {height: var(--row, 62px);}
+[class*="st-key-dose_"] {gap: 0 !important; flex-wrap: nowrap !important; align-items: center; height: var(--row, 62px); width: 100%;}
+[class*="st-key-dose_"] > div:first-child {flex: 0 0 70px !important; width: 70px !important; min-width: 0 !important;}
+[class*="st-key-dose_"] > div:last-child {flex: 1 1 0 !important; min-width: 0 !important; width: auto !important;}
+[data-testid="stMarkdownContainer"]:has(> .at) {margin: 0 !important;}
+.at {position: relative; display: flex; align-items: center; justify-content: space-between; height: var(--row, 62px); padding-left: 8px;}
+.at time {color: #A3B3AE; font-size: .92rem; font-variant-numeric: tabular-nums; direction: ltr;}
+.at i {position: relative; width: 9px; height: 9px; border-radius: 50%; background: #4A5853; z-index: 1;}
+.at::after {content: ""; position: absolute; left: 11.5px; top: 0; bottom: 0; width: 2px; background: #25302D;}
+.st-key-axis > div:first-child .at::after {top: 50%;}
+.st-key-axis > div:last-child .at::after {bottom: 50%;}
+.at.late time {color: #F5B95F;}
+:is([class*="dose_done"], [class*="dose_pop"]) .at i {background: #56D8B8;}
+[class*="dose_next"] .at i {background: #56D8B8; box-shadow: 0 0 0 5px #56D8B833;}
+[class*="dose_next"] .at:not(.late) time {color: #F2F6F4; font-weight: 600;}
+.st-key-axis button {position: relative; width: 100%; height: calc(var(--row, 62px) - 8px); min-height: 0; padding: 6px 12px 6px 54px;
+                     border: 0; border-radius: 18px; background: transparent; justify-content: flex-start;}
+.st-key-axis button:hover {background: #16201D;}
+[class*="dose_next"] button, [class*="dose_next"] button:hover {background: #1A2321 !important;}
+.st-key-axis button > div, .st-key-axis button > div > span {display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 100%; width: 100%; justify-content: flex-start;}
+.st-key-axis [data-testid="stIconMaterial"] {color: var(--k); font-size: 1.65rem; margin: 0; flex: none;}
+.st-key-axis button [data-testid="stMarkdownContainer"] {min-width: 0;}
+.st-key-axis button p {text-align: right; color: #A3B3AE; font-size: .84rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
+.st-key-axis button p strong {display: block; color: #F2F6F4; font-size: 1.05rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis;}
+/* העיגול לסימון: ריק, ואחרי לחיצה מלא עם וי */
+.st-key-axis button::after {content: ""; position: absolute; left: 12px; top: 50%; width: 32px; height: 32px; margin-top: -16px;
+                            border-radius: 50%; border: 2.5px solid #54635E; box-sizing: border-box;}
+[class*="dose_next"] button::after {border-color: #56D8B8;}
+:is([class*="dose_done"], [class*="dose_pop"]) button::after {border: 0; background: #56D8B8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%2306231D' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 16.8l4.6 4.6 8.6-10'/%3E%3C/svg%3E") center/100%;}
+:is([class*="dose_done"], [class*="dose_pop"]) button p strong {color: #A3B3AE;}
+:is([class*="dose_done"], [class*="dose_pop"]) button :is([data-testid="stIconMaterial"], p) {opacity: .75;}
+[class*="dose_pop"] button::after {animation: pop .45s cubic-bezier(.2, 1.6, .4, 1);}
+@keyframes pop {0% {transform: scale(.3);} 60% {transform: scale(1.18); box-shadow: 0 0 0 12px #56D8B822;} 100% {transform: scale(1);}}
+@media (prefers-reduced-motion: reduce) {[class*="dose_pop"] button::after {animation: none;}}
+.st-key-to_full {align-self: center;}
+.st-key-to_full button {padding: 0; min-height: 30px; color: #A3B3AE;}
+
+/* הרשימה שלי */
+.supps {display: grid; gap: 10px;}
+.supp {display: flex; align-items: center; gap: 13px; padding: 10px 12px; border-radius: 20px; background: #1A2321;}
+.supp-name {font-weight: 500; font-size: 1.05rem; line-height: 1.3;}
+.supp-cat {color: #A3B3AE; font-size: .88rem;}
+[data-testid="stMarkdownContainer"]:has(> :is(.supps, .gauge, .insight)) {margin-bottom: 0 !important;}
+
+/* תוצאת ויטמין D */
+.gauge {position: relative; width: 200px; aspect-ratio: 1; margin: 8px auto 18px; border-radius: 50%;
+        background: conic-gradient(var(--c) var(--p), #25302D 0);}
+.gauge::before {content: ""; position: absolute; inset: 15px; border-radius: 50%; background: #0D1211;}
+.gauge .in {position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;}
+.gauge .num {font-size: 4rem; font-weight: 600; line-height: 1;}
+.gauge .cap {color: #A3B3AE; font-size: .85rem; margin-top: 4px;}
+[data-testid="stMarkdownContainer"] :is(.gauge .num, .gauge .cap, .verdict, .verdict-sub) {text-align: center;}
+.verdict {font-size: 1.3rem; font-weight: 600; line-height: 1.3;}
+.verdict-sub {color: #A3B3AE; margin: 8px 0 4px;}
+
+/* התובנה המרכזית */
+.insight {padding: 18px; border-radius: 24px; background: #1A2321;}
+.insight-top {font-weight: 600; font-size: 1.1rem; margin-bottom: 12px;}
+.bar {display: grid; grid-template-columns: 4.6rem 1fr; align-items: center; gap: 2px 14px; margin-bottom: 14px;}
+.bar b {font-size: 1.9rem; font-weight: 600; line-height: 1;}
+.bar > div {height: 12px; border-radius: 9px; background: #0D1211; overflow: hidden;}
+.bar i {display: block; height: 100%; border-radius: 9px;}
+.bar span {grid-column: 2; color: #A3B3AE; font-size: .9rem;}
+.insight-note {color: #A3B3AE; font-size: .88rem;}
+
+@media (max-height: 740px) {.st-key-win_home_main .st-key-axis button p {line-height: 1.15;} .stApp:has(.st-key-win_home_main) {--row: 54px;} .score {width: clamp(104px, 25dvh, 180px);}
+  .score .num {font-size: clamp(1.9rem, 7dvh, 3.2rem);} .score .cap {font-size: .85rem; margin-top: 0;}}
+@media (max-height: 610px) {.stApp:has(.st-key-win_home_main) {--row: 48px;} .score .cap {display: none;}}
+@media (max-height: 520px) {
+  .stApp:has(.st-key-win_home_main) :is([data-testid="stMain"], .block-container) {overflow: auto; height: auto;}
+}
+
+/* רכיב השמירה לא תופס מקום. עד שהלוח השמור נטען (חלקיק שנייה) המסך מוסתר, ובכל מקרה מוצג אחרי שנייה וחצי */
+[data-testid="stLayoutWrapper"]:has(> [class*="st-key-memory_"]), [class*="st-key-memory_"] {position: absolute !important; width: 0 !important; height: 0 !important; overflow: hidden;}
+.stApp:has(.st-key-memory_wait) [class*="st-key-win_"] {animation: wait 1.5s steps(1);}
+@keyframes wait {from {opacity: 0;} to {opacity: 1;}}
