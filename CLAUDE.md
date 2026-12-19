@@ -84,3 +84,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+## UI rules (design system, added 19/12/2026 on branch `ui-design-system`)
+
+- The UI follows **DESIGN.md** (Apple Human Interface Guidelines / iOS 27 UI Kit). Read DESIGN.md, including its
+  "Decisions" section (how it is adapted to a Streamlit web app), before any UI work, and follow it.
+- Figma reference: the Apple iOS 27 UI Kit plus our app frames, through the Figma MCP server. When given a Figma link,
+  fetch the frame with the Figma tools and match it; don't guess from memory.
+- Plan and audit: `docs/ui_plan.md`.
+
+Hard rules:
+1. Never hard-code colours, font sizes, spacing, or radii in screens or components. Take them from `theme.py` only
+   (CSS uses its `var(--...)` names).
+2. Prefer native components (here: Streamlit's built-in widgets) over custom ones. Ask before building a custom
+   version of a native control.
+3. Icons go through the single wrapper in `icons.py` (Material Symbols Rounded). Never ship SF Symbols or SF Pro
+   (Apple licence); the system font is used instead.
+4. Every screen must support light + dark mode and text scaling.
+5. Every touchable has an accessible label and a ≥ 44px target.
+6. Do NOT change business logic, data models, storage, or navigation structure while restyling. UI-only changes
+   unless explicitly asked.
+7. Work one screen at a time. After each screen: run the app, take screenshots (light + dark, iPhone and Android
+   sizes), compare against the Figma frame / DESIGN.md, fix differences, then commit.
+
+Workflow: small, focused commits (`ui(today): apply HIG layout`). If something in DESIGN.md is ambiguous, choose what a
+first-party Apple app does and note the decision in DESIGN.md under "Decisions".

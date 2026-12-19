@@ -1,0 +1,163 @@
+# DESIGN.md — Apple Human Interface Design System
+
+This app follows Apple's Human Interface Guidelines (HIG) and the official
+**Apple iOS 27 UI Kit (Figma)**. The target look is Apple Health / Fitness /
+Reminders: calm, native, content-first. When in doubt, do what a first-party
+Apple app would do.
+
+Source of truth, in priority order:
+1. Figma frames from the Apple iOS 27 UI Kit, read via the Figma MCP server
+2. This file
+3. Apple HIG: https://developer.apple.com/design/human-interface-guidelines/
+
+---
+
+## 1. Principles
+
+- **Native first.** Use the platform's real components (navigation stack,
+  tab bar, lists, sheets, switches, date pickers) before building custom ones.
+  Custom versions are only allowed when no native equivalent exists.
+- **Content over chrome.** No decorative gradients, heavy shadows, or borders.
+  Hierarchy comes from typography, spacing, and grouped backgrounds.
+- **One accent colour.** The tint colour is used for interactive elements
+  only (buttons, links, toggles, selected states).
+- **Semantic tokens only.** Never hard-code a hex value or font size in a
+  screen. Use the tokens below so light/dark mode and Dynamic Type work.
+- **Accessibility is not optional.** Dynamic Type, VoiceOver labels,
+  44×44pt minimum touch targets, WCAG AA contrast.
+
+## 2. Colour tokens (iOS semantic colours)
+
+Prefer the system's dynamic colours directly (SwiftUI `Color(.systemBackground)`,
+React Native `PlatformColor('systemBackground')`, Flutter
+`CupertinoColors.systemBackground`). Hex values below are fallbacks for Android
+and for reference only.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `tint` (systemBlue) | #007AFF | #0A84FF | Buttons, links, selection, toggles |
+| `groupedBackground` | #F2F2F7 | #000000 | Screen background behind grouped lists |
+| `secondaryGroupedBackground` | #FFFFFF | #1C1C1E | Cards / list cells on grouped bg |
+| `tertiaryGroupedBackground` | #F2F2F7 | #2C2C2E | Nested elements inside a cell |
+| `label` | #000000 | #FFFFFF | Primary text |
+| `secondaryLabel` | rgba(60,60,67,0.60) | rgba(235,235,245,0.60) | Subtitles, metadata |
+| `tertiaryLabel` | rgba(60,60,67,0.30) | rgba(235,235,245,0.30) | Placeholders, disabled |
+| `separator` | rgba(60,60,67,0.29) | rgba(84,84,88,0.65) | Hairline dividers |
+| `fill` | rgba(120,120,128,0.20) | rgba(120,120,128,0.36) | Progress tracks, chips |
+| `systemGreen` | #34C759 | #30D158 | "Taken", success, streaks |
+| `systemOrange` | #FF9500 | #FF9F0A | "Due soon", low stock |
+| `systemRed` | #FF3B30 | #FF453A | Missed dose, destructive |
+| `systemTeal` / `systemIndigo` / `systemPink` | system values | system values | Supplement category colours |
+
+**Supplement category colours:** assign each category one system colour
+(e.g. Vitamins = orange, Minerals = teal, Omega/Oils = yellow, Herbal = green,
+Sleep = indigo, Protein = pink). Use it only for the small icon tile and chart
+series, never for large backgrounds.
+
+## 3. Typography (iOS text styles)
+
+Font: **SF Pro** via the system font on iOS. Never bundle SF Pro in the app.
+On Android use the system font (Roboto) or Inter at the same sizes. Every
+text style must scale with Dynamic Type or Android font scale.
+
+| Style | Size / Line height (pt) | Weight | Use |
+|---|---|---|---|
+| Large Title | 34 / 41 | Bold | Top-level screen titles (collapsing) |
+| Title 1 | 28 / 34 | Bold | Big hero numbers ("4 of 6") |
+| Title 2 | 22 / 28 | Bold | Section heroes |
+| Title 3 | 20 / 25 | Semibold | Card titles |
+| Headline | 17 / 22 | Semibold | Row titles, emphasis |
+| Body | 17 / 22 | Regular | Default text |
+| Callout | 16 / 21 | Regular | Secondary body |
+| Subheadline | 15 / 20 | Regular | Row subtitles |
+| Footnote | 13 / 18 | Regular | Section footers, helper text |
+| Caption 1 | 12 / 16 | Regular | Timestamps, chart labels |
+| Caption 2 | 11 / 13 | Regular | Tiny labels |
+
+Numbers that change (dose counts, streaks) use **monospaced digits**
+(`.monospacedDigit()` / `fontVariant: ['tabular-nums']`).
+
+## 4. Spacing, layout, shape
+
+- Base unit **4pt**. Allowed spacing: 4, 8, 12, 16, 20, 24, 32, 40.
+- Screen horizontal margin: **16pt** (20pt on larger iPhones is acceptable
+  if the native list provides it, so don't fight the system).
+- Gap between grouped sections: **24–32pt**. Gap inside a card: **12–16pt**.
+- Minimum touch target: **44×44pt** (Android 48×48dp).
+- Corner radius: use the native inset-grouped list's radius. For custom
+  cards match it (≈ 12–16pt on current iOS, use continuous/"squircle"
+  corners). Small icon tiles: 8pt. Pill buttons: fully rounded.
+- Shadows: none on cards. Hierarchy comes from the grouped background.
+- Respect safe areas everywhere. Content scrolls under translucent bars.
+
+## 5. Iconography
+
+- **iOS: SF Symbols** (e.g. `pills.fill`, `capsule`, `cross.vial`, `leaf`,
+  `drop.fill`, `bell.badge`, `checkmark.circle.fill`, `calendar`,
+  `chart.bar.fill`, `plus`). Use `.hierarchical` or `.palette` rendering for
+  supplement tiles.
+- **Android: SF Symbols may NOT be shipped on Android** (Apple licence).
+  Use **Material Symbols (Rounded)** or **Lucide** with matching meanings,
+  through one `Icon` wrapper component that maps a single semantic name to
+  the right glyph per platform.
+- Icon tile pattern (like Settings/Health): 28–32pt rounded square, category
+  colour background, white glyph.
+
+## 6. Components (map each to native)
+
+| Component | iOS native | Notes |
+|---|---|---|
+| Navigation | Navigation stack with **large titles** that collapse on scroll | Back button = system chevron + title |
+| Tab bar | System tab bar (Liquid Glass on iOS 26+) | 3–5 tabs: Today, Supplements, History, Settings |
+| List | **Inset grouped** list | Section headers in Footnote caps-free style; footers for help text |
+| Row | Icon tile + Headline + Subheadline + trailing accessory | Trailing: chevron, value, toggle, or check |
+| Primary button | Filled, tint colour, pill/large, full width in sheets | One per screen max |
+| Secondary button | Tinted / gray fill | |
+| Sheet | Native modal sheet with detents (medium/large) + grabber | Use for "Add supplement", "Log dose" |
+| Toggles / pickers | Native Switch, DatePicker (wheel/compact), segmented control | Never custom |
+| Swipe actions | Trailing: Skip (orange), Delete (red). Leading: Taken (green) | |
+| Context menu | Native long-press menu | Edit, Duplicate, Pause, Delete |
+| Progress | Activity-style ring or thin linear bar on `fill` track | Ring for "today's doses" hero |
+| Empty state | SF Symbol (large, secondaryLabel) + Title 3 + Body + one button | ContentUnavailableView on iOS |
+| Search | Native search bar in nav bar | |
+| Haptics | Success on "taken", light impact on toggles | |
+
+## 7. Key screens (target layout)
+
+1. **Today**: Large title "Today" + date. Hero card: progress ring
+   ("4 of 6 taken") + next dose time. Then grouped sections by time of day
+   (Morning / Afternoon / Evening / Bedtime); each row is a supplement with
+   dose and a trailing check button. Swipe to mark taken or skip.
+2. **Supplements**: Searchable inset-grouped list by category. "+" in nav
+   bar opens Add sheet.
+3. **Add / Edit Supplement (sheet)**: Native form: Name, Category, Form
+   (capsule/tablet/powder/liquid), Dose + unit, Schedule (times, days),
+   With food toggle, Reminder toggle, Inventory count + refill alert.
+4. **Supplement detail**: Header with icon tile + name, then grouped sections:
+   Schedule, Inventory, Adherence (small chart), Notes.
+5. **History**: Week strip / calendar + adherence chart (Swift Charts style:
+   simple bars, rounded tops, no grid clutter) + log list.
+6. **Settings**: Standard Settings-style list (Notifications, Health app
+   sync, Appearance, Export data, About).
+
+## 8. Motion
+
+System defaults only: native push/pop, sheet presentation, spring
+animations (~0.35s). Respect Reduce Motion. No custom page transitions.
+
+## 9. Android strategy
+
+Same layouts, tokens, and spacing on Android so the brand is consistent,
+with these swaps: system font instead of SF Pro, Material Symbols/Lucide
+instead of SF Symbols, Android back gesture + 48dp targets, and native
+Android date/time pickers. Do not fake an iOS status bar or iOS chrome on
+Android.
+
+## 10. Definition of done (every screen)
+
+- [ ] Uses only tokens from this file, with no raw hex or font sizes in screens
+- [ ] Looks correct in light AND dark mode
+- [ ] Works at the largest Dynamic Type / font-scale setting without clipping
+- [ ] All interactive elements ≥ 44pt and have accessibility labels
+- [ ] Matches the referenced Figma frame (spacing, type, colours)
+- [ ] Screenshot captured on an iPhone simulator and an Android emulator
