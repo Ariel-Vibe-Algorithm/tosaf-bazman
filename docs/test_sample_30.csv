@@ -1,0 +1,31 @@
+﻿row,seqn,cycle,age,sex,race_ethnicity,season,bmi,supp_vitd_mcg,n_supplements,score_0_100,model_says_low,real_vitd_nmol_l,really_low,outcome
+1,135516,2021-2023,72,male,Other Hispanic,Nov-Apr,27.6,50.0,4,4,0,77.6,0,"TN: correct, not low"
+2,99174,2017-2018,65,female,Mexican American,Nov-Apr,32.0,0.0,0,73,1,66.4,0,FP: false alarm
+3,100992,2017-2018,27,male,Other Hispanic,May-Oct,33.9,50.0,5,7,0,107.0,0,"TN: correct, not low"
+4,99190,2017-2018,53,female,Other Hispanic,Nov-Apr,26.6,0.0,3,44,0,45.8,1,FN: missed a low
+5,133243,2021-2023,44,female,Non-Hispanic Asian,Nov-Apr,22.6,0.0,0,77,1,42.8,1,"TP: correct, caught a low"
+6,133283,2021-2023,73,female,Non-Hispanic White,May-Oct,20.5,50.0,3,1,0,136.0,0,"TN: correct, not low"
+7,136809,2021-2023,69,male,Non-Hispanic White,Nov-Apr,32.3,0.0,3,35,0,78.9,0,"TN: correct, not low"
+8,99497,2017-2018,56,female,Non-Hispanic Asian,Nov-Apr,25.7,25.0,1,25,0,69.8,0,"TN: correct, not low"
+9,95848,2017-2018,52,female,Non-Hispanic Asian,Nov-Apr,23.3,0.0,0,70,1,79.0,0,FP: false alarm
+10,100913,2017-2018,23,female,Non-Hispanic Black,May-Oct,28.2,0.0,0,87,1,47.3,1,"TP: correct, caught a low"
+11,132950,2021-2023,24,male,Non-Hispanic Black,May-Oct,17.8,0.0,0,87,1,33.4,1,"TP: correct, caught a low"
+12,100151,2017-2018,60,male,Mexican American,Nov-Apr,35.5,0.0,0,86,1,33.7,1,"TP: correct, caught a low"
+13,97022,2017-2018,46,male,Other Hispanic,Nov-Apr,26.3,0.0,0,70,1,23.7,1,"TP: correct, caught a low"
+14,101662,2017-2018,58,male,Non-Hispanic White,May-Oct,29.9,25.0,2,7,0,90.1,0,"TN: correct, not low"
+15,102096,2017-2018,20,male,Other Hispanic,Nov-Apr,27.7,0.0,0,77,1,59.6,0,FP: false alarm
+16,137996,2021-2023,40,female,Non-Hispanic White,May-Oct,26.9,0.0,0,35,0,72.1,0,"TN: correct, not low"
+17,98748,2017-2018,50,male,Non-Hispanic White,May-Oct,18.4,0.0,1,20,0,61.8,0,"TN: correct, not low"
+18,102766,2017-2018,46,female,Non-Hispanic Asian,Nov-Apr,20.7,25.0,3,19,0,92.0,0,"TN: correct, not low"
+19,98461,2017-2018,54,female,Non-Hispanic Asian,May-Oct,18.5,150.0,2,0,0,85.3,0,"TN: correct, not low"
+20,93746,2017-2018,25,female,Non-Hispanic Black,Nov-Apr,24.8,0.0,0,93,1,48.7,1,"TP: correct, caught a low"
+21,96847,2017-2018,44,female,Non-Hispanic Black,Nov-Apr,20.6,0.0,0,86,1,21.0,1,"TP: correct, caught a low"
+22,102121,2017-2018,53,female,Mexican American,Nov-Apr,28.3,0.0,0,74,1,91.4,0,FP: false alarm
+23,135900,2021-2023,61,female,Non-Hispanic Black,May-Oct,45.9,0.42,1,68,1,40.6,1,"TP: correct, caught a low"
+24,93738,2017-2018,26,male,Other Hispanic,May-Oct,33.7,0.0,0,65,1,63.4,0,FP: false alarm
+25,95269,2017-2018,18,male,Non-Hispanic Black,Nov-Apr,17.7,0.0,0,84,1,45.1,1,"TP: correct, caught a low"
+26,130705,2021-2023,64,male,Non-Hispanic White,Nov-Apr,38.1,0.0,0,54,1,68.7,0,FP: false alarm
+27,97278,2017-2018,27,female,Non-Hispanic Black,Nov-Apr,31.9,0.0,0,95,1,22.9,1,"TP: correct, caught a low"
+28,140752,2021-2023,77,female,Non-Hispanic White,Nov-Apr,39.7,0.0,3,67,1,103.0,0,FP: false alarm
+29,101687,2017-2018,75,female,Non-Hispanic Black,May-Oct,25.4,4.33,3,44,0,50.1,0,"TN: correct, not low"
+30,130444,2021-2023,77,female,Non-Hispanic White,May-Oct,34.6,50.0,3,1,0,153.0,0,"TN: correct, not low"
