@@ -1,4 +1,14 @@
-"""אבני הבניין המשותפות של המסכים, לפי DESIGN.md סעיף 6. כולן בנויות מרכיבים של Streamlit ומהטוקנים ב-theme.py.
+"""אבני הבניין המשותפות של המסכים. כולן בנויות מרכיבים של Streamlit ומהטוקנים ב-theme.py.
+
+לפי ערכת Pill Mind (עמוד Components ב-Figma):
+- greeting: ברכה עם תמונה עגולה (Profile / welcome)
+- week_strip: השבוע הנוכחי, והיום מסומן (calender home)
+- section_title: כותרת של חלק במסך
+- filter_tabs: לשוניות סינון עם מספר (Tab, Section=3)
+- dose_card: כרטיס תוסף עם כפתור "לקחתי" ותווית "הבא בתור" או "פוספס" (Cards home + badge + button)
+- empty_state: מסך ריק עם אייקון, הסבר ופעולה אחת
+
+מהגרסה הקודמת, למסכים שעוד לא עוצבו מחדש:
 
 - section: רשימה מקובצת (inset grouped) עם כותרת והערה מתחת
 - row: שורה עם אריח אייקון, כותרת, שורת משנה ומשהו בקצה (חץ, עיגול סימון או ערך)
@@ -10,6 +20,7 @@
 
 העיצוב של כולם ב-style.css. השמות של המפתחות (key) קובעים את המראה: tone-<צבע> לצבע, ו-trail-<סוג> לקצה השורה.
 """
+import re
 from base64 import b64encode
 from contextlib import contextmanager
 from html import escape
@@ -17,6 +28,7 @@ from html import escape
 import streamlit as st
 
 import theme
+import icons
 from icons import glyph, icon
 
 
@@ -88,9 +100,10 @@ def progress_ring(done: int, total: int, caption: str = "נלקחו היום", s
 
 
 def empty_state(icon_name: str, title: str, body: str, button: str | None = None, key: str = "empty", **kw):
-    """מסך ריק: סמל גדול, כותרת, הסבר, ולכל היותר פעולה אחת."""
-    st.markdown(f'<div class="empty"><span class="empty-icon" aria-hidden="true">{glyph(icon_name)}</span>'
-                f'<b>{escape(title)}</b><p>{escape(body)}</p></div>', unsafe_allow_html=True)
+    """מסך ריק: אייקון גדול, כותרת, הסבר, ולכל היותר פעולה אחת."""
+    art = icons.kit(icon_name, "empty-icon") if icon_name in icons.KIT else \
+        f'<span class="empty-icon" aria-hidden="true">{glyph(icon_name)}</span>'
+    st.markdown(f'<div class="empty">{art}<b>{escape(title)}</b><p>{escape(body)}</p></div>', unsafe_allow_html=True)
     if button:
         primary_button(button, key=key, **kw)
 
@@ -105,3 +118,53 @@ def large_title(text: str, eyebrow: str = "", trailing_html: str = ""):
     top = f'<div class="eyebrow">{escape(eyebrow)}</div>' if eyebrow else ""
     st.markdown(f'<div class="large-title">{top}<div class="lt-row"><div class="lt" role="heading" aria-level="1">{escape(text)}</div>{trailing_html}</div></div>',
                 unsafe_allow_html=True)
+
+
+# ================================================================= רכיבים לפי ערכת Pill Mind
+def greeting(title: str, subtitle: str, image: str):
+    """ברכה בראש המסך: תמונה עגולה (כאן הלוגו), כותרת ושורה מתחת."""
+    img = f'<img src="{image}" alt="">' if image else ""
+    st.markdown(f'<div class="greet">{img}<div><div class="greet-t" role="heading" aria-level="1">'
+                f'{escape(title)}</div><div class="greet-s">{escape(subtitle)}</div></div></div>', unsafe_allow_html=True)
+
+
+def week_strip(label: str, days: list[tuple[str, int, bool]]):
+    """השבוע במבט אחד. days = [(אות היום, מספר, האם זה היום)]. לקריאה בלבד: אין לוח של ימים אחרים."""
+    cells = "".join(f'<li class="{"today" if on else ""}"{" aria-current=\"date\"" if on else ""}><span>{escape(d)}</span>'
+                    f'<b>{n}</b></li>' for d, n, on in days)
+    st.markdown(f'<div class="week"><div class="week-t">{escape(label)}</div><ol>{cells}</ol></div>', unsafe_allow_html=True)
+
+
+def section_title(text: str):
+    st.markdown(f'<div class="sect-t" role="heading" aria-level="2">{escape(text)}</div>', unsafe_allow_html=True)
+
+
+def filter_tabs(options: dict, key: str) -> str:
+    """לשוניות סינון: {ערך: (שם, מספר)}. מחזיר את הערך שנבחר (הראשון אם לא נבחר כלום)."""
+    first = next(iter(options))
+    with st.container(key=f"filter_{key}"):
+        got = st.segmented_control(" ", list(options), default=first, key=key, label_visibility="collapsed",
+                                   format_func=lambda v: f"{options[v][0]} **{options[v][1]}**", width="stretch")
+    return got or first
+
+
+def dose_card(key: str, name: str, lines: list[str], hour: str, state: str, badge: str = "", on_click=None, args=()):
+    """כרטיס של מנה אחת.
+
+    state: "taken" (כפתור ירוק "נלקח"), "missed" (תווית אדומה "פוספס"), "next" (תווית כחולה עם הזמן שנשאר),
+    "wait" (סתם מחכה). badge = הטקסט של התווית. הכפתור מסמן שלקחת, ולחיצה נוספת מבטלת.
+    """
+    taken = state == "taken"
+    tag = ""
+    if state == "next":
+        tag = f'<div class="badge next">{icons.kit("badge.clock")}{escape(badge)}</div>'
+    elif state == "missed":
+        tag = f'<div class="badge missed">{escape(badge or "פוספס")}</div>'
+    # טווח כמו "30–60" מתהפך בעברית ("60–30") כשיש קו מפריד ארוך. מקף רגיל נשאר בסדר הנכון
+    sub = "".join(f"<span>{escape(re.sub(r'(?<=\d)–(?=\d)', '-', x))}</span>" for x in lines)
+    with st.container(key=f"card_{state}_{key}"):
+        st.markdown(f'<div class="card-img">{icons.kit("med.capsule")}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="card-txt"><b>{escape(name)}</b>{sub}<span class="when"><time>{hour}</time>'
+                    f'<i aria-hidden="true">|</i>כל יום</span></div>{tag}', unsafe_allow_html=True)
+        return st.button(f"{'נלקח' if taken else 'לקחתי'} *{name}*", key=f"take_{key}", type="primary", width="stretch",
+                         on_click=on_click, args=args)

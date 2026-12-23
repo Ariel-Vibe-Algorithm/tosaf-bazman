@@ -1,21 +1,21 @@
 # נכתב על ידי theme.py (python theme.py). לא לערוך ידנית: משנים את theme.py ומריצים שוב.
 # אחרי שינוי כאן צריך לעצור את האפליקציה ולהריץ אותה מחדש.
 [theme]
-baseRadius = "10px"
-baseFontSize = 17
-font = "-apple-system, BlinkMacSystemFont, system-ui, Segoe UI, Roboto, Noto Sans Hebrew, Arial, sans-serif"
+baseRadius = "12px"
+baseFontSize = 16
+font = "Heebo, Roboto, sans-serif"
 showWidgetBorder = false
 
 [theme.light]
-primaryColor = "#007AFF"
-backgroundColor = "#F2F2F7"
+primaryColor = "#1256DB"
+backgroundColor = "#F7F7F7"
 secondaryBackgroundColor = "#FFFFFF"
-textColor = "#000000"
-borderColor = "#8E8E9355"
+textColor = "#353535"
+borderColor = "#E6E6E6"
 
 [theme.dark]
-primaryColor = "#0A84FF"
-backgroundColor = "#000000"
-secondaryBackgroundColor = "#1C1C1E"
-textColor = "#FFFFFF"
-borderColor = "#8E8E9355"
+primaryColor = "#3674EE"
+backgroundColor = "#151515"
+secondaryBackgroundColor = "#353535"
+textColor = "#F2F2F2"
+borderColor = "#505050"

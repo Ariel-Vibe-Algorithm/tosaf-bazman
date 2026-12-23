@@ -7,7 +7,7 @@
 - risk_view.py: בדיקת ויטמין D (המודל)
 - data_view.py: נתונים ומחקרים
 - memory.py: שמירת הלוח האישי בדפדפן
-- theme.py: הטוקנים של העיצוב (DESIGN.md). icons.py: האייקונים. ui.py: אבני הבניין
+- theme.py: הטוקנים של העיצוב (ערכת Pill Mind, DESIGN.md). icons.py: האייקונים. ui.py: אבני הבניין
 - ds_view.py: מסך מערכת העיצוב המוסתר (?screen=design-system)
 """
 from pathlib import Path
@@ -25,7 +25,8 @@ from nav import TABS, go_to
 
 ROOT = Path(__file__).resolve().parent
 st.set_page_config(page_title="תוסף בזמן", page_icon=str(ROOT / "assets" / "app_icon.png"), layout="centered")
-st.markdown(f"<style>{theme.css()}{(ROOT / 'style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
+st.markdown(f"<style>{theme.css()}{(ROOT / 'style.css').read_text(encoding='utf-8')}"
+            f"{icons.button_css({**{f'nav_{k}': icon for k, (_, icon) in TABS.items()}, 'ic_pick_first': 'add', 'ic_ds_empty': 'add'})}</style>", unsafe_allow_html=True)
 
 
 @st.cache_data
@@ -60,6 +61,5 @@ with st.container(key=f"win_{tab}_{page or 'main'}"):
         schedule_view.show_profile()
 
 with st.container(key="bottom_nav", horizontal=True):
-    for key, (label, icon) in TABS.items():
-        st.button(label, icon=icons.icon(icon), key=f"nav_{key}", type="primary" if key == tab else "tertiary",
-                  on_click=go_to, args=(key,))
+    for key, (label, _) in TABS.items():
+        st.button(label, key=f"nav_{key}", type="primary" if key == tab else "tertiary", on_click=go_to, args=(key,))

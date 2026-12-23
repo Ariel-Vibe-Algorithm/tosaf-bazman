@@ -1,5 +1,34 @@
 # DESIGN.md — Apple Human Interface Design System
 
+> **Update 23/12/2026 (branch `ui-pill-mind`): the visual source of truth is now the Figma kit "Pill Mind – Medication
+> Reminder App (Community)":** https://www.figma.com/design/sa5l0SADjfQETrH4Vd0sMt
+> Colours, type, spacing, corners, icons and components come from its pages *Style Guide*, *Components*, *Icon Pack* and
+> *UI Design*. Where this file (Apple HIG) and the kit disagree on looks, **the kit wins**. The rules about accessibility,
+> light and dark, text scaling, tokens only and one screen at a time (sections 1 and 10) still apply.
+>
+> ### Decisions (Pill Mind)
+> - **Tokens:** `theme.py` holds the kit's colour scales (Primary-Blue, Neutral, Success, Error, Warning, Info) and maps them
+>   to roles (`primary`, `page`, `card`, `text`...). The old Apple names (`tint`, `label`...) are aliases, so screens not yet
+>   restyled still get the kit colours.
+> - **Dark mode:** the kit is light only. The dark theme uses the same scales (page Neutral 900, card Neutral 800, primary
+>   Blue 400), with no new colours.
+> - **Font:** the kit uses Roboto, which has no Hebrew. We use **Heebo** (Roboto with Hebrew letters, Google Fonts, OFL).
+> - **Icons:** the kit's own set (Magicoon, page *Icon Pack*), saved in `assets/icons/`, drawn in token colours through
+>   `icons.py`. Screens not yet restyled still use Material Symbols for now. The outline versions of the home and chart icons
+>   were not exported yet (Figma request limit), so the filled versions are used in both tab states.
+> - **Tab bar:** the kit's tab bar (white, rounded top, icon over label, active in blue) with our 5 tabs (rule 6: navigation
+>   unchanged). Labels are a fixed 14px and don't scale, like native tab bars.
+> - **Today = the kit's *home* screen:** greeting with a round picture (our app icon, since there are no user accounts), the
+>   week strip (read only: the app keeps no history, so no arrows), "התוספים של היום", the All / Taken / Missed filter, and one
+>   card per dose. "Missed" = more than 30 minutes past its time and not ticked (same rule as before). The blue badge shows
+>   the time left to the next dose.
+> - **Cards:** no product photos (we don't know the brand), so the grey box shows the kit's capsule icon. The second line is
+>   *when* to take it, never a dose (project rule: no dosing). The take button is 44px high instead of the kit's 32px, for the
+>   44px touch target rule, and its text is 14px instead of 12px for Hebrew legibility.
+> - **The progress ring is gone** from Today: the kit shows progress as the counts in the filter tabs.
+> - **RTL:** the kit is mirrored (picture on the right, badge in the top-left corner). A range like "30–60" is shown with a
+>   plain hyphen, because an en dash between numbers is reversed in right-to-left text.
+
 This app follows Apple's Human Interface Guidelines (HIG) and the official
 **Apple iOS 27 UI Kit (Figma)**. The target look is Apple Health / Fitness /
 Reminders: calm, native, content-first. When in doubt, do what a first-party
