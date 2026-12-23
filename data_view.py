@@ -10,12 +10,13 @@ import pandas as pd
 import streamlit as st
 
 from nav import menu, title
+from theme import CHART
 
 DATA = Path(__file__).resolve().parent / "data"
 LOW_VITD = 50  # nmol/L, NIH ODS: מתחת ל-50 הרמה לא מספקת
 LOW_FERRITIN = 15  # ng/mL, WHO 2020: מתחת ל-15 = מאגרי ברזל נמוכים במבוגרים בריאים
-# צבעי הגרפים, בהירים מספיק על הרקע הכהה
-BLUE, ORANGE, GREEN, GREY = "#56D8B8", "#F5B95F", "#7FA9F0", "#8B9A95"
+# צבעי הגרפים מ-theme.py (Altair לא קורא משתני CSS)
+BLUE, ORANGE, GREEN, GREY = CHART["main"], CHART["second"], CHART["third"], CHART["muted"]
 
 
 @st.cache_data
@@ -48,9 +49,9 @@ def show_data(rules: pd.DataFrame, page: str | None):
         title("נתונים")
         st.markdown(
             '<div class="insight"><div class="insight-top">כמה אנשים עם ויטמין D נמוך בדם?</div>'
-            f'<div class="bar"><b>{none_d:.0f}%</b><div><i style="width:{none_d:.0f}%;background:#F5B95F"></i></div>'
+            f'<div class="bar"><b>{none_d:.0f}%</b><div><i class="tone-systemOrange" style="width:{none_d:.0f}%"></i></div>'
             '<span>לא לוקחים תוסף ויטמין D</span></div>'
-            f'<div class="bar"><b>{some_d:.0f}%</b><div><i style="width:{some_d:.0f}%;background:#56D8B8"></i></div>'
+            f'<div class="bar"><b>{some_d:.0f}%</b><div><i class="tone-systemGreen" style="width:{some_d:.0f}%"></i></div>'
             '<span>לוקחים 10 עד 25 מק"ג ביום</span></div>'
             f'<div class="insight-note">זה קשר ולא סיבתיות. בנוסף, {rules.separate_from.notna().sum()} מתוך {len(rules)} '
             'התוספים צריכים הפרדה מתוסף אחר.</div></div>', unsafe_allow_html=True)
@@ -346,7 +347,7 @@ def show_blood(rules: pd.DataFrame):
                       color=alt.Color("מין:N", title="", scale=alt.Scale(range=[ORANGE, BLUE])))
               .properties(height=320))
         rule = (alt.Chart(pd.DataFrame({"x": [np.log10(LOW_FERRITIN)]}))
-                .mark_rule(color="#FF8A80", strokeDash=[5, 4]).encode(x="x:Q"))
+                .mark_rule(color=CHART["alert"], strokeDash=[5, 4]).encode(x="x:Q"))
         st.altair_chart(hc + rule, alt="אצל נשים הפריטין נמוך יותר, וחלק גדול יותר נמצא משמאל לסף 15")
         st.caption("הקו המקווקו הוא סף 15 ng/mL (WHO 2020). משמאלו מאגרי הברזל נמוכים.")
     elif pick == "אילו תוספים לוקחים":

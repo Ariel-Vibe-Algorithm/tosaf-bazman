@@ -1,11 +1,21 @@
-# העיצוב של האפליקציה: "כהה וממוקד" (בחירה של אביטל, 17/12/2026). שאר העיצוב ב-style.css.
+# נכתב על ידי theme.py (python theme.py). לא לערוך ידנית: משנים את theme.py ומריצים שוב.
 # אחרי שינוי כאן צריך לעצור את האפליקציה ולהריץ אותה מחדש.
 [theme]
-base = "dark"
-primaryColor = "#56D8B8"
-backgroundColor = "#0D1211"
-secondaryBackgroundColor = "#1A2321"
-textColor = "#F2F6F4"
-borderColor = "#2A3633"
-baseRadius = "14px"
-font = "Rubik:https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap, Arial, sans-serif"
+baseRadius = "10px"
+baseFontSize = 17
+font = "-apple-system, BlinkMacSystemFont, system-ui, Segoe UI, Roboto, Noto Sans Hebrew, Arial, sans-serif"
+showWidgetBorder = false
+
+[theme.light]
+primaryColor = "#007AFF"
+backgroundColor = "#F2F2F7"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#000000"
+borderColor = "#8E8E9355"
+
+[theme.dark]
+primaryColor = "#0A84FF"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#1C1C1E"
+textColor = "#FFFFFF"
+borderColor = "#8E8E9355"

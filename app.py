@@ -7,6 +7,8 @@
 - risk_view.py: בדיקת ויטמין D (המודל)
 - data_view.py: נתונים ומחקרים
 - memory.py: שמירת הלוח האישי בדפדפן
+- theme.py: הטוקנים של העיצוב (DESIGN.md). icons.py: האייקונים. ui.py: אבני הבניין
+- ds_view.py: מסך מערכת העיצוב המוסתר (?screen=design-system)
 """
 from pathlib import Path
 
@@ -16,12 +18,14 @@ import streamlit as st
 import data_view
 import risk_view
 import schedule_view
+import theme
 from memory import remember
+import icons
 from nav import TABS, go_to
 
 ROOT = Path(__file__).resolve().parent
 st.set_page_config(page_title="תוסף בזמן", page_icon=str(ROOT / "assets" / "app_icon.png"), layout="centered")
-st.markdown(f"<style>{(ROOT / 'style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
+st.markdown(f"<style>{theme.css()}{(ROOT / 'style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
 
 @st.cache_data
@@ -36,6 +40,10 @@ for k in [k for k in st.session_state if str(k).startswith(("s_", "r_"))]:
 state = st.session_state
 tab, page = state.setdefault("tab", "home"), state.setdefault("page", None)
 rules = load_rules()
+if st.query_params.get("screen") == "design-system":  # מסך מוסתר לבדיקת העיצוב
+    import ds_view
+    ds_view.show()
+    st.stop()
 schedule_view.setup()
 remember(rules, schedule_view.REASONS)  # הלוח האישי נשמר בדפדפן
 
@@ -53,5 +61,5 @@ with st.container(key=f"win_{tab}_{page or 'main'}"):
 
 with st.container(key="bottom_nav", horizontal=True):
     for key, (label, icon) in TABS.items():
-        st.button(label, icon=f":material/{icon}:", key=f"nav_{key}", type="primary" if key == tab else "tertiary",
+        st.button(label, icon=icons.icon(icon), key=f"nav_{key}", type="primary" if key == tab else "tertiary",
                   on_click=go_to, args=(key,))

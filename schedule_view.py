@@ -19,8 +19,11 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+import icons
+import theme
+import ui
 from data_view import supplement_card
-from nav import go_to, look, menu, title
+from nav import go_to, menu, title
 
 # ----------------------------------------------------------------- עוגנים ביום
 ANCHOR_HE = {
@@ -221,33 +224,34 @@ def clock_svg(table: pd.DataFrame, day: dict, taken: list) -> str:
         a = 2 * math.pi * (minutes % 1440) / 1440
         return c + r * math.sin(a), c - r * math.cos(a)
 
-    p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 340" width="340" height="340" '
-         f'font-family="Rubik, Arial, sans-serif" text-anchor="middle">',
-         f'<circle cx="{c}" cy="{c}" r="105" fill="none" stroke="#222D2A" stroke-width="16"/>']
+    style = theme.svg_style({"track": ("stroke", "fill"), "sleep": ("stroke", "systemIndigo"),
+                             "muted": ("fill", "secondaryLabel"), "tick": ("stroke", "secondaryLabel"),
+                             "dot": ("fill", "tint"), "dotdone": ("fill", "systemGreen"), "on": ("fill", "onTint"),
+                             "hour": ("fill", "label")})
+    p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 340" width="340" height="340" text-anchor="middle">{style}',
+         f'<circle class="track" cx="{c}" cy="{c}" r="105" fill="none" stroke-width="16"/>']
     span = (day["wake"] - day["sleep"]) % 1440
     if span:
         (x1, y1), (x2, y2) = xy(day["sleep"], 105), xy(day["wake"], 105)
         p.append(f'<path d="M {x1:.1f} {y1:.1f} A 105 105 0 {int(span > 720)} 1 {x2:.1f} {y2:.1f}" '
-                 f'fill="none" stroke="#5B7C99" stroke-width="16"/>')
+                 f'class="sleep" fill="none" stroke-width="16"/>')
     for h in (0, 6, 12, 18):
         x, y = xy(h * 60, 84)
-        p.append(f'<text x="{x:.1f}" y="{y + 4:.1f}" font-size="12" fill="#A3B3AE">{h:02d}</text>')
+        p.append(f'<text x="{x:.1f}" y="{y + 4:.1f}" font-size="12" class="muted">{h:02d}</text>')
     marks = [(day["bf"], "בוקר"), (day["lunch"], "צהריים"), (day["dinner"], "ערב")]
     if day["workout"] is not None:
         marks.append((day["workout"], "אימון"))
     for m, label in marks:
         (x1, y1), (x2, y2), (x, y) = xy(m, 97), xy(m, 113), xy(m, 60)
-        p.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#A3B3AE" stroke-width="3"/>'
-                 f'<text x="{x:.1f}" y="{y + 4:.1f}" font-size="12" fill="#A3B3AE">{label}</text>')
+        p.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" class="tick" stroke-width="3"/>'
+                 f'<text x="{x:.1f}" y="{y + 4:.1f}" font-size="12" class="muted">{label}</text>')
     for hour, doses in table.groupby("שעה", sort=False):
         m = doses.minutes.iloc[0]
         done = doses["תוסף"].isin(taken).all()
         (x, y), (tx, ty) = xy(m, 105), xy(m, 142)
-        p.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="13" fill="{"#0D1211" if done else "#56D8B8"}" '
-                 f'stroke="#56D8B8" stroke-width="2"/>'
-                 f'<text x="{x:.1f}" y="{y + 5:.1f}" font-size="14" font-weight="700" '
-                 f'fill="{"#56D8B8" if done else "#06231D"}">{"✓" if done else len(doses)}</text>'
-                 f'<text x="{tx:.1f}" y="{ty + 4:.1f}" font-size="13" font-weight="700" fill="#F2F6F4">{hour}</text>')
+        p.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="13" class="{"dotdone" if done else "dot"}"/>'
+                 f'<text x="{x:.1f}" y="{y + 5:.1f}" font-size="14" font-weight="700" class="on">{"✓" if done else len(doses)}</text>'
+                 f'<text x="{tx:.1f}" y="{ty + 4:.1f}" font-size="13" font-weight="700" class="hour">{hour}</text>')
     return "".join(p) + "</svg>"
 
 
@@ -280,7 +284,6 @@ def calendar_file(table: pd.DataFrame) -> bytes:
 
 DAYS_HE = ["יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת", "יום ראשון"]
 MONTHS_HE = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]
-HOME_ROWS = 5  # כמה מנות מוצגות במסך הראשי
 LOGO = "data:image/svg+xml;base64," + b64encode((Path(__file__).resolve().parent / "assets" / "logo.svg").read_bytes()).decode()
 
 
@@ -334,8 +337,8 @@ def ready(rules: pd.DataFrame):
     """(הלוח, ההערות, השעות), או None אחרי שהוצגה הודעה מה חסר."""
     chosen, day = st.session_state["s_chosen"], get_day()
     if not chosen:
-        st.info("עדיין לא נבחרו תוספים. בוחרים אותם פעם אחת, והלוח נבנה לבד.")
-        st.button("בחירת תוספים", type="primary", width="stretch", on_click=go_to, args=("supps", "list"))
+        ui.empty_state("empty", "עדיין לא נבחרו תוספים", "בוחרים אותם פעם אחת, והלוח נבנה לבד.", "בחירת תוספים",
+                       key="pick_first", on_click=go_to, args=("supps", "list"))
         return None
     if day is None:
         st.warning("סדר השעות לא הגיוני: צריך לקום, ואז ארוחת בוקר, צהריים, ערב ושינה, בסדר הזה.")
@@ -347,21 +350,25 @@ def ready(rules: pd.DataFrame):
     return table, notes, day
 
 
-def dose_axis(table: pd.DataFrame, taken: list, late: set, next_dose):
-    """ציר שעות: שורה לכל מנה, ועיגול לסימון. כל השורה היא כפתור. העיצוב של העיגול והציר ב-style.css."""
-    with st.container(key="axis"):
-        prev = None
-        for i, d in table.iterrows():
-            name, hour, done = d["תוסף"], d["שעה"], d["תוסף"] in taken
-            color, icon = look(d["id"], d["category"])
-            kind = ("pop" if name == st.session_state.get("just") else "done") if done else "next" if name == next_dose else "todo"
-            reason = st.session_state.get(f"s_reason_{d['id']}")
-            with st.container(key=f"dose_{kind}_c{color}_{i}", horizontal=True):
-                cls = " late" if name in late else ""
-                st.markdown(f'<div class="at{cls}"><time>{hour if hour != prev else ""}</time><i></i></div>', unsafe_allow_html=True)
-                st.button(f"**{name}** {d['מתי']}" + (f" · {reason}" if reason else ""), icon=f":material/{icon}:",
-                          width="stretch", key=f"mark_{kind}_{i}", on_click=toggle, args=(name,))
-            prev = hour
+def period(m: float, day: dict) -> str:
+    """לאיזה חלק ביום שייכת מנה (הכותרות של הקבוצות במסך היום)."""
+    if m >= day["sleep"] - 90:
+        return "לפני השינה"
+    return "בוקר" if m < 12 * 60 else "צהריים" if m < 17 * 60 else "ערב"
+
+
+def dose_sections(table: pd.DataFrame, day: dict, taken: list, late: set, prefix: str):
+    """המנות של היום, בקבוצות לפי חלק היום (DESIGN.md 7.1). כל שורה היא כפתור: לחיצה מסמנת שלקחת או מבטלת."""
+    for part, rows in table.groupby(table.minutes.map(lambda m: period(m, day)), sort=False):
+        with ui.section(f"{prefix}_{part}", part):
+            for i, d in rows.iterrows():
+                name, done = d["תוסף"], d["תוסף"] in taken
+                is_late = name in late
+                reason = st.session_state.get(f"s_reason_{d['id']}")
+                ui.row(name, f"{d['שעה']} · {d['מתי']}" + (f" · {reason}" if reason else ""),
+                       icon_name=icons.supplement(d["id"], d["category"]), tone=theme.CATEGORY_TONES.get(d["category"], "tint"),
+                       trailing="check", checked=done, state_label="נלקח" if done else "באיחור" if is_late else "",
+                       key=f"{prefix}_dose{'_late' if is_late else ''}_{i}", on_click=toggle, args=(name,))
 
 
 def status(table: pd.DataFrame, day: dict):
@@ -373,34 +380,12 @@ def status(table: pd.DataFrame, day: dict):
     return (waiting.iloc[0] if len(waiting) else None), late
 
 
-def ring_src(table: pd.DataFrame, taken: list, next_dose) -> str:
-    """טבעת ההתקדמות: חלק לכל מנה, מהבוקר (למעלה) עם כיוון השעון. המנה הבאה בגוון ביניים."""
-    n, r, c = len(table), 88, 100
-    gap = 0 if n == 1 else min(16, 150 / n)  # רווח במעלות בין החלקים. הקצוות העגולים תופסים חלק ממנו
-
-    def xy(deg):
-        a = math.radians(deg - 90)
-        return f"{c + r * math.cos(a):.2f} {c + r * math.sin(a):.2f}"
-
-    parts = []
-    for i, name in enumerate(table["תוסף"]):
-        color = "#56D8B8" if name in taken else "#3F6F64" if name == next_dose else "#25302D"
-        if n == 1:
-            parts.append(f'<circle cx="{c}" cy="{c}" r="{r}" stroke="{color}"/>')
-        else:
-            a, b = 360 * i / n + gap / 2, 360 * (i + 1) / n - gap / 2
-            parts.append(f'<path d="M{xy(a)} A{r} {r} 0 {int(b - a > 180)} 1 {xy(b)}" stroke="{color}"/>')
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke-width="{13 if n <= 14 else 10}" '
-           f'stroke-linecap="{"round" if n <= 14 else "butt"}">{"".join(parts)}</svg>')
-    return "data:image/svg+xml;base64," + b64encode(svg.encode()).decode()
-
-
 # ================================================================= חלון: היום (המסך הראשי, בלי גלילה)
 def show_home(rules: pd.DataFrame):
     setup()
     t = now()
-    st.markdown(f'<div class="brand"><b><img src="{LOGO}" alt="">תוסף בזמן</b>'
-                f'<span>{DAYS_HE[t.weekday()]}, {t.day} ב{MONTHS_HE[t.month - 1]}</span></div>', unsafe_allow_html=True)
+    ui.large_title("היום", f"{DAYS_HE[t.weekday()]}, {t.day} ב{MONTHS_HE[t.month - 1]}",
+                   f'<img src="{LOGO}" alt="תוסף בזמן">')
     got = ready(rules)
     if got is None:
         return
@@ -408,20 +393,20 @@ def show_home(rules: pd.DataFrame):
     taken = st.session_state["s_taken"]
     nxt, late = status(table, day)
 
-    st.markdown(f'<div class="score"><img src="{ring_src(table, taken, None if nxt is None else nxt["תוסף"])}" alt="">'
-                f'<div class="in"><div class="num">{len(taken)}<span>/{len(table)}</span></div>'
-                '<div class="cap">נלקחו היום</div></div></div>', unsafe_allow_html=True)
+    if nxt is None:
+        nxt_html = '<span class="k">המנה הבאה</span><span class="v done">הכול נלקח היום</span>'
+    else:
+        nxt_html = (f'<span class="k">המנה הבאה</span><span class="v">{escape(nxt["תוסף"])} · <time>{nxt["שעה"]}</time></span>'
+                    f'<span class="k">{escape(nxt["מתי"])}</span>')
+    st.markdown(f'<div class="hero">{ui.progress_ring(len(taken), len(table))}<div>{nxt_html}</div></div>',
+                unsafe_allow_html=True)
 
     if any(lvl == "error" for lvl, _ in notes):  # התנגשות שלא נפתרה חייבת להופיע במסך הראשי
-        st.button("יש תוספים שלא הצלחנו להפריד ביניהם", icon=":material/warning:", width="stretch", key="conflict",
-                  on_click=go_to, args=("supps", "alerts"))
-
-    # עד 5 מנות סביב המנה הבאה, כדי שלא תהיה גלילה
-    at = len(table) if nxt is None else table["תוסף"].tolist().index(nxt["תוסף"])
-    first = max(0, min(at - 1, len(table) - HOME_ROWS))
-    dose_axis(table.iloc[first:first + HOME_ROWS], taken, late, None if nxt is None else nxt["תוסף"])
-    if len(table) > HOME_ROWS:
-        st.button(f"כל {len(table)} המנות", type="tertiary", key="to_full", on_click=go_to, args=("supps", "day"))
+        with ui.section("conflict"):
+            ui.row("יש תוספים שלא הצלחנו להפריד ביניהם", "פרטים בהפרדות ואזהרות", icon_name="warning",
+                   tone="systemRed", key="conflict", on_click=go_to, args=("supps", "alerts"))
+    dose_sections(table, day, taken, late, "home")
+    st.caption("לוחצים על תוסף כדי לסמן שלקחת. הלוח מתזמן בלבד, ולא אומר כמה לקחת.")
 
 
 # ================================================================= חלון: התוספים
@@ -455,7 +440,7 @@ def show_supplements(rules: pd.DataFrame, page: str | None):
     if page == "day":
         nxt, late = status(table, day)
         st.caption("לוחצים על תוסף כדי לסמן שלקחת, ולחיצה נוספת מבטלת.")
-        dose_axis(table, st.session_state["s_taken"], late, None if nxt is None else nxt["תוסף"])
+        dose_sections(table, day, st.session_state["s_taken"], late, "day")
         st.caption("הלוח מתזמן בלבד, ולא אומר כמה לקחת.")
     elif page == "clock":
         st.image(clock_svg(table, day, st.session_state["s_taken"]), width="stretch")
@@ -483,9 +468,9 @@ def show_list(rules: pd.DataFrame):
     cats = rules.set_index("supplement_he").category
     rows = ""
     for s in chosen:
-        color, icon = look(int(ids[s]), cats[s])
+        tile = ui.icon_tile(icons.supplement(int(ids[s]), cats[s]), theme.CATEGORY_TONES.get(cats[s], "tint"))
         reason = st.session_state.get(f"s_reason_{ids[s]}")
-        rows += (f'<div class="supp"><span class="tile c{color}">{icon}</span><div><div class="supp-name">{escape(s)}</div>'
+        rows += (f'<div class="supp">{tile}<div><div class="supp-name">{escape(s)}</div>'
                  f'<div class="supp-cat">{escape(reason or cats[s])}</div></div></div>')
     st.markdown(f'<div class="supps">{rows}</div>', unsafe_allow_html=True)
     if chosen:

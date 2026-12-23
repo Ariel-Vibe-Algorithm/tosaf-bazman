@@ -243,8 +243,8 @@ def show_risk_view():
     recommend = score >= THRESHOLD
 
     n, lo, hi, pct = int(row["size"]), row.lo * 100, row.hi * 100, row["mean"] * 100
-    color = "#F5B95F" if recommend else "#56D8B8"  # כתום ולא אדום: זו המלצה להיבדק, לא אבחנה
-    st.markdown(f'<div class="gauge" style="--c:{color};--p:{score * 100:.0f}%"><div class="in"><div class="num">{score * 100:.0f}'
+    tone = "systemOrange" if recommend else "systemGreen"  # כתום ולא אדום: זו המלצה להיבדק, לא אבחנה
+    st.markdown(f'<div class="gauge tone-{tone}" style="--p:{score * 100:.0f}%"><div class="in"><div class="num">{score * 100:.0f}'
                 '</div><div class="cap">ציון סיכון מתוך 100</div></div></div>'
                 f'<div class="verdict">{"כדאי לבדוק ויטמין D בבדיקת דם" if recommend else "הסיכון לרמה נמוכה נמוך יחסית"}</div>'
                 f'<div class="verdict-sub">ל-{pct:.0f}% מהאנשים עם ציון {lo:.0f} עד {hi:.0f} באמת היה ויטמין D נמוך. '
