@@ -210,7 +210,7 @@ def show_research(rules: pd.DataFrame):
 def show_blood(rules: pd.DataFrame):
     people, research = load_people(), load_research()
     target = st.segmented_control("איזו בדיקה?", ["ויטמין D", "ברזל (פריטין)"], default="ויטמין D",
-                                  key="target") or "ויטמין D"
+                                  key="target", label_visibility="collapsed")  # השם נשאר לקורא מסך or "ויטמין D"
     is_d = target == "ויטמין D"
     topics = ["לפי מינון התוסף", "לפי עונה ומין", "לפי שנים"] if is_d else ["לפי גיל ומין", "נשים מול גברים"]
     pick = st.selectbox("מה להציג?", ["סיכום", *topics, "אילו תוספים לוקחים", "מה ידוע על ישראל",

@@ -7,7 +7,8 @@
 - risk_view.py: בדיקת ויטמין D (המודל)
 - data_view.py: נתונים ומחקרים
 - memory.py: שמירת הלוח האישי בדפדפן
-- theme.py: הטוקנים של העיצוב (ערכת Pill Mind, DESIGN.md). icons.py: האייקונים. ui.py: אבני הבניין
+- onboarding.py: מסכי הפתיחה (שאלה אחת בכל מסך), בפעם הראשונה בלבד
+- theme.py: הטוקנים של העיצוב (DESIGN.md). icons.py: האייקונים. ui.py: אבני הבניין
 - ds_view.py: מסך מערכת העיצוב המוסתר (?screen=design-system)
 """
 from pathlib import Path
@@ -16,6 +17,7 @@ import pandas as pd
 import streamlit as st
 
 import data_view
+import onboarding
 import risk_view
 import schedule_view
 import theme
@@ -26,7 +28,9 @@ from nav import TABS, go_to
 ROOT = Path(__file__).resolve().parent
 st.set_page_config(page_title="תוסף בזמן", page_icon=str(ROOT / "assets" / "app_icon.png"), layout="centered")
 st.markdown(f"<style>{theme.css()}{(ROOT / 'style.css').read_text(encoding='utf-8')}"
-            f"{icons.button_css({**{f'nav_{k}': icon for k, (_, icon) in TABS.items()}, 'ic_pick_first': 'add', 'ic_ds_empty': 'add'})}</style>", unsafe_allow_html=True)
+            f"{icons.button_css({**{f'nav_{k}': icon for k, (_, icon) in TABS.items()}, 'ic_pick_first': 'add', 'ic_ds_empty': 'add', 'ic_add_supps': 'add'})}"
+            f"{icons.button_css({f'ic_back_{n}': 'back' for n in onboarding.STEPS})}"
+            f"[class*='st-key-dose_taken'] button {{--ic: url({icons.uri('check')});}}</style>", unsafe_allow_html=True)
 
 
 @st.cache_data
@@ -47,6 +51,11 @@ if st.query_params.get("screen") == "design-system":  # מסך מוסתר לבד
     st.stop()
 schedule_view.setup()
 remember(rules, schedule_view.REASONS)  # הלוח האישי נשמר בדפדפן
+
+if not state.get("s_onboarded"):  # בפעם הראשונה: מסכי הפתיחה, בלי סרגל הלשוניות
+    with st.container(key="win_onboarding"):
+        onboarding.show(rules)
+    st.stop()
 
 with st.container(key=f"win_{tab}_{page or 'main'}"):
     if tab == "home":

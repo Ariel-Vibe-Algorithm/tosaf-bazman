@@ -318,6 +318,12 @@ def reset():
     setup()
 
 
+def redo_onboarding():
+    """פותח שוב את מסכי הפתיחה, עם התשובות הקיימות."""
+    st.session_state["s_onboarded"] = False
+    st.session_state["ob_step"] = 1
+
+
 def get_day() -> dict | None:
     """שעות היום בדקות. None אם הסדר שלהן לא הגיוני."""
     s = st.session_state
@@ -380,8 +386,9 @@ def status(table: pd.DataFrame, day: dict):
     return (waiting.iloc[0] if len(waiting) else None), late
 
 
-# ================================================================= חלון: היום (לפי מסך home בערכת Pill Mind)
-DAY_LETTERS = ["ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳", "א׳"]  # לפי weekday() של פייתון: שני = 0
+# ================================================================= חלון: היום (הסגנון החדש, ui-warm)
+DAY_NAMES = ["יום ב׳", "יום ג׳", "יום ד׳", "יום ה׳", "יום ו׳", "שבת", "יום א׳"]  # לפי weekday() של פייתון: שני = 0
+PARTS = [("בוקר", "morning"), ("צהריים", "noon"), ("ערב", "evening")]
 
 
 def greeting_text(hour: int) -> str:
@@ -397,15 +404,15 @@ def until(minutes: float) -> str:
     return "בעוד " + " ".join(x for x in (f"{h} ש׳" if h else "", f"{m} ד׳" if m else "") if x)
 
 
+def part_of_day(m: float) -> str:
+    """בוקר / צהריים / ערב, לשלושת הכרטיסים הקטנים (לפני השינה נספר כערב)."""
+    return "morning" if m < 12 * 60 else "noon" if m < 17 * 60 else "evening"
+
+
 def show_home(rules: pd.DataFrame):
     setup()
     t = now()
-    ui.greeting(greeting_text(t.hour) + "!", "ברוכים הבאים לתוסף בזמן", ICON)
-    sunday = t.date() - timedelta(days=(t.weekday() + 1) % 7)  # השבוע בישראל מתחיל ביום ראשון
-    week = [sunday + timedelta(days=i) for i in range(7)]
-    ui.week_strip(f"היום, {t.day} ב{MONTHS_HE[t.month - 1]}",
-                  [(DAY_LETTERS[d.weekday()], d.day, d == t.date()) for d in week])
-    ui.section_title("התוספים של היום")
+    ui.app_header(ICON, f"{DAY_NAMES[t.weekday()]}, {t.day} ב{MONTHS_HE[t.month - 1]}")
     got = ready(rules)
     if got is None:
         return
@@ -413,26 +420,31 @@ def show_home(rules: pd.DataFrame):
     taken = st.session_state["s_taken"]
     nxt, late = status(table, day)
     m_now = t.hour * 60 + t.minute
+    left = len(table) - int(table["תוסף"].isin(taken).sum())
+    ui.page_title(greeting_text(t.hour))  # כמה נשארו כתוב בכרטיס הגדול, אז אין שורת הסבר (המסך נכנס בלי גלילה)
+
+    if nxt is not None:
+        ui.summary_card(len(table) - left, len(table), "הבא בתור:", nxt["תוסף"], nxt["שעה"])
+    else:
+        ui.summary_card(len(table) - left, len(table), "כל הכבוד, סיימת להיום")
+    parts = table.minutes.map(part_of_day)
+    ui.period_cards([(n, k, int(table[parts == k]["תוסף"].isin(taken).sum()), int((parts == k).sum()))
+                     for n, k in PARTS])
 
     if any(lvl == "error" for lvl, _ in notes):  # התנגשות שלא נפתרה חייבת להופיע במסך הראשי
         with ui.section("conflict"):
             ui.row("יש תוספים שלא הצלחנו להפריד ביניהם", "פרטים בהפרדות ואזהרות", icon_name="warning",
                    tone="error", key="conflict", on_click=go_to, args=("supps", "alerts"))
 
-    names = table["תוסף"]
-    show = ui.filter_tabs({"all": ("הכול", len(table)), "taken": ("נלקחו", int(names.isin(taken).sum())),
-                           "missed": ("פוספסו", len(late))}, key="home_filter")
-    rows = table[names.isin(taken)] if show == "taken" else table[names.isin(late)] if show == "missed" else table
-    if rows.empty:
-        st.caption("אין עדיין מנות שנלקחו היום." if show == "taken" else "אין מנות שפוספסו. כל הכבוד!")
-    for i, d in rows.iterrows():
+    ui.section_head("התוספים של היום", "הוספה", key="add_supps", on_click=go_to, args=("supps", "list"))
+    for i, d in table.iterrows():
         name = d["תוסף"]
         state = ("taken" if name in taken else "missed" if name in late
                  else "next" if nxt is not None and name == nxt["תוסף"] else "wait")
         reason = st.session_state.get(f"s_reason_{d['id']}")
-        ui.dose_card(str(i), name, [d["מתי"]] + ([reason] if reason else []), d["שעה"], state,
-                     badge=until(d.minutes - m_now) if state == "next" else "", on_click=toggle, args=(name,))
-    st.caption("לוחצים \"לקחתי\" אחרי שלוקחים, ולחיצה נוספת מבטלת. הלוח מתזמן בלבד, ולא אומר כמה לקחת.")
+        ui.dose_item(str(i), name, d["מתי"] + (f" · {reason}" if reason else ""), d["שעה"], state,
+                     chip=until(d.minutes - m_now) if state == "next" else "", on_click=toggle, args=(name,))
+    st.caption("לוחצים על העיגול אחרי שלוקחים, ולחיצה נוספת מבטלת. הלוח מתזמן בלבד, ולא אומר כמה לקחת.")
 
 
 # ================================================================= חלון: התוספים
@@ -557,6 +569,7 @@ def show_profile():
     else:
         st.button("ללוח שלי", type="primary", width="stretch", on_click=go_to, args=("home",))
     st.caption("הלוח והסימונים נשמרים רק במכשיר הזה.")
+    st.button("לעבור שוב על שאלות הפתיחה", type="tertiary", key="redo_onboarding", on_click=redo_onboarding)
     st.button("איפוס הלוח והשעות", type="tertiary", icon=":material/restart_alt:", key="reset", on_click=reset)
     with st.expander("על האפליקציה"):
         st.markdown("פרויקט סטודנטים באוניברסיטת אריאל. האפליקציה עוזרת לתזמן תוספים ולא קובעת מינון. "

@@ -47,7 +47,7 @@ def unpack(text: str, names: set, reasons: list) -> dict:
                 out[k] = [x for x in v if x in names]
             elif k == "s_taken":
                 out[k] = [x for x in v if isinstance(x, str)]
-            elif (k == "s_big" and v in ("lunch", "dinner")) or (k == "s_has_workout" and isinstance(v, bool)) \
+            elif (k == "s_big" and v in ("lunch", "dinner")) or (k in ("s_has_workout", "s_onboarded") and isinstance(v, bool)) \
                     or (k.startswith("s_reason_") and v in reasons):
                 out[k] = v
         except (TypeError, ValueError):
