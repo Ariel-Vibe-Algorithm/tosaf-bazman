@@ -1,21 +1,21 @@
 # נכתב על ידי theme.py (python theme.py). לא לערוך ידנית: משנים את theme.py ומריצים שוב.
 # אחרי שינוי כאן צריך לעצור את האפליקציה ולהריץ אותה מחדש.
 [theme]
-baseRadius = "12px"
+baseRadius = "16px"
 baseFontSize = 16
-font = "Heebo, Roboto, sans-serif"
+font = "Rubik, sans-serif"
 showWidgetBorder = false
 
 [theme.light]
-primaryColor = "#1256DB"
-backgroundColor = "#F7F7F7"
+primaryColor = "#2F2925"
+backgroundColor = "#FAF6F2"
 secondaryBackgroundColor = "#FFFFFF"
-textColor = "#353535"
-borderColor = "#E6E6E6"
+textColor = "#2F2925"
+borderColor = "#E7DDD5"
 
 [theme.dark]
-primaryColor = "#3674EE"
-backgroundColor = "#151515"
-secondaryBackgroundColor = "#353535"
-textColor = "#F2F2F2"
-borderColor = "#505050"
+primaryColor = "#FAF6F2"
+backgroundColor = "#1C1816"
+secondaryBackgroundColor = "#26211E"
+textColor = "#FAF6F2"
+borderColor = "#4E4540"

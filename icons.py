@@ -1,9 +1,11 @@
 """כל האייקונים באפליקציה עוברים כאן.
 
-1. אייקוני הערכה Pill Mind (סט Magicoon מתוך עמוד Icon Pack ב-Figma), בתיקייה assets/icons. הם מצוירים בצבע של
-   טוקן (currentColor), ולכן מתחלפים לבד במצב כהה:
+1. האייקונים שלנו, בתיקייה assets/icons: מסט Magicoon של ערכת Pill Mind ב-Figma, ועוד כמה אייקונים בקו דק שציירנו
+   בעצמנו באותו סגנון (sunrise, moon, sun-line, dumbbell, rest, check, arrow-back, bell). הם מצוירים בצבע של טוקן
+   (currentColor), ולכן מתחלפים לבד במצב כהה:
    - `kit(name)`: HTML של אייקון בתוך טקסט או כרטיס.
    - `button_css({key: name})`: מחבר אייקון לכפתור של Streamlit לפי ה-key שלו (למשל הלשוניות למטה).
+   - `choice_css(key, [names])`: אייקון לכל אפשרות בכרטיסי בחירה (st.radio בתוך ui.choice).
 2. מסכים שעוד לא עוצבו מחדש לפי הערכה משתמשים זמנית ב-Material Symbols שמגיעים עם Streamlit (`icon`, `glyph`).
 """
 import re
@@ -28,6 +30,14 @@ KIT = {
     "add.square": ("plus-square", "plus-square"),
     "med.capsule": ("capsule-56", "capsule-56"),
     "med.pill": ("pill-56", "pill-56"),
+    "back": ("arrow-back", "arrow-back"),  # בעברית "חזרה" מצביע ימינה
+    "check": ("check", "check"),
+    "bell": ("bell", "bell"),
+    "time.morning": ("sunrise", "sunrise"),
+    "time.noon": ("sun-line", "sun-line"),
+    "time.evening": ("moon", "moon"),
+    "workout": ("dumbbell", "dumbbell"),
+    "rest": ("rest", "rest"),
 }
 # אייקונים עם פרטים פנימיים: נכנסים לדף כ-SVG (ולא כמסכה), והצבע הכהה שלהם מוחלף ב-currentColor
 INLINE = {"med.capsule", "med.pill"}
@@ -67,6 +77,12 @@ def button_css(buttons: dict) -> str:
     return "".join(f'.st-key-{key} button::before {{--ic: url({uri(name)});}}'
                    f'.st-key-{key} button[kind="primary"]::before {{--ic: url({uri(name, True)});}}'
                    for key, name in buttons.items())
+
+
+def choice_css(key: str, names: list) -> str:
+    """CSS שמוסיף אייקון בעיגול לכל אפשרות בכרטיסי בחירה, לפי הסדר: הראשונה מקבלת את names[0] וכו'."""
+    return "".join(f'.st-key-choice_{key} [role="radiogroup"] > div:nth-of-type({i}) label {{--ic: url({uri(n)});}}'
+                   for i, n in enumerate(names, 1))
 
 
 # ---------------------------------------------------------------- זמני: Material Symbols למסכים שעוד לא עוצבו מחדש

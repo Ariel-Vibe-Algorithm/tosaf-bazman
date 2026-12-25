@@ -1,105 +1,136 @@
-"""הטוקנים של העיצוב: כל הצבעים, סגנונות הטקסט, הרווחים והפינות. רק כאן כותבים ערכים.
+"""הטוקנים של העיצוב: כל הצבעים, ההדרגות, סגנונות הטקסט, הרווחים והפינות. רק כאן כותבים ערכים.
 
-המקור: ערכת העיצוב Pill Mind ב-Figma (עמוד Style Guide), ראו DESIGN.md. הערכה מגיעה במצב בהיר בלבד. הגרסה הכהה
-בנויה מאותן סקאלות צבע של הערכה (Neutral, Primary-Blue וכו'), בלי צבעים חדשים.
+הכיוון (25/12/2026, ענף ui-warm): נקי ומודרני, בהשראת המסכים ששלחה אביטל (כרטיסים לבנים, כפתור ראשי כהה ועגול,
+שאלה אחת בכל מסך), עם הדרגות עדינות בצבעים חמים: אפרסק, ורוד ודבש על רקע שמנת. במקום שחור, פחם חם.
+המצב הכהה בנוי מאותן סקאלות. ניגודיות הטקסט נבדקה (4.5:1 לפחות לטקסט, 3:1 לסימנים שצריך לראות).
 
 השימוש:
-- `css()`: משתני CSS (`--primary`, `--text-h7`, `--space-16`...) עם גרסה כהה. app.py מכניס אותם לפני style.css,
-  ו-style.css משתמש רק ב-`var(--...)`.
-- `svg_style(...)`: צבעים לתמונות SVG (טבעת, שעון), שמתחלפים לבד במצב כהה.
+- `css()`: משתני CSS (`--primary`, `--grad-page`, `--text-h1`, `--space-16`...) עם גרסה כהה. app.py מכניס אותם לפני
+  style.css, ו-style.css משתמש רק ב-`var(--...)`.
+- `svg_style(...)`: צבעים לתמונות SVG (שעון), שמתחלפים לבד במצב כהה.
 - `CHART`: צבעים לגרפים של Altair.
 - `python theme.py`: כותב מחדש את .streamlit/config.toml מהטוקנים (צריך להפעיל את האפליקציה מחדש אחרי זה).
 """
 from pathlib import Path
 
-# ---------------------------------------------------------------- הסקאלות של הערכה (Style Guide > Color)
-PRIMARY = {50: "#EAEFFB", 100: "#D3DFF6", 200: "#A4BDEE", 300: "#6897F3", 400: "#3674EE", 500: "#1256DB",
-           600: "#0E45B0", 700: "#0B3484", 800: "#0B2455", 900: "#06122B"}
-NEUTRAL = {0: "#FFFFFF", 50: "#F2F2F2", 100: "#E6E6E6", 200: "#CECECE", 300: "#B6B6B6", 400: "#9E9E9E", 500: "#868686",
-           600: "#6B6B6B", 700: "#505050", 800: "#353535", 900: "#151515"}
-SUCCESS = {50: "#E6F5E6", 200: "#B0E1B0", 500: "#009E00", 800: "#0D3616"}
-ERROR = {50: "#FCE6E6", 200: "#F4B0B0", 500: "#DC0000", 800: "#4D0000"}
-WARNING = {200: "#FFEBB2", 500: "#F6B500", 800: "#805E00"}
-INFO = {200: "#82C3DF", 500: "#007BAF", 800: "#003146"}
-PAGE = "#F7F7F7"  # background/page בערכה (לא חלק מסקאלה)
+# ---------------------------------------------------------------- הסקאלות
+SAND = {0: "#FFFFFF", 50: "#FAF6F2", 100: "#F3ECE6", 200: "#E7DDD5", 300: "#D3C6BC", 400: "#9C8F85", 500: "#857970",
+        600: "#6E625A", 700: "#4E4540", 750: "#3A332E", 800: "#2F2925", 850: "#26211E", 900: "#1C1816"}  # ניטרלי חם
+PEACH = {50: "#FFF4EE", 100: "#FFE4D6", 200: "#FCC9AF", 300: "#F7A47F", 400: "#F08A65", 600: "#B9502F",
+         800: "#3B2620"}  # הצבע המוביל
+ROSE = {100: "#FBE4E5", 300: "#F2B5B9", 400: "#E68A92", 800: "#33212A"}
+HONEY = {100: "#FFF2D9", 300: "#F7D58C", 500: "#E3A63A", 800: "#332A1C"}
+SAGE = {50: "#EEF5EF", 400: "#8DBB98", 600: "#4F8A5E", 800: "#22402B"}  # נלקח
+CLAY = {50: "#FBEDEA", 300: "#E8907A", 600: "#B84A33", 800: "#4A2219"}  # פוספס, פעולה הרסנית
+DUSK = {100: "#ECEBF8", 300: "#A9A6DD", 500: "#6F6BB8", 800: "#27253F"}  # ערב ושינה
 
 # ---------------------------------------------------------------- צבעים לפי תפקיד: (בהיר, כהה)
 COLORS = {
-    "primary": (PRIMARY[500], PRIMARY[400]),  # כפתורים, הלשונית הנבחרת, היום בלוח
-    "primaryPressed": (PRIMARY[600], PRIMARY[300]),
-    "primaryDeep": (PRIMARY[800], PRIMARY[800]),  # המספר בתוך הלשונית הנבחרת
-    "primarySoft": (PRIMARY[50], PRIMARY[800]),  # רקע עדין בגוון הכחול
-    "onPrimary": (NEUTRAL[0], NEUTRAL[0]),  # טקסט על כחול, ירוק או אדום
-    "page": (PAGE, NEUTRAL[900]),  # רקע המסך
-    "card": (NEUTRAL[0], NEUTRAL[800]),  # כרטיסים, סרגל הלשוניות
-    "inset": (PAGE, NEUTRAL[900]),  # משהו בתוך כרטיס: הריבוע של התמונה, מספר בלשונית לא נבחרת
-    "textStrong": (NEUTRAL[900], NEUTRAL[0]),  # כותרות
-    "text": (NEUTRAL[800], NEUTRAL[50]),  # רוב הטקסט
-    "textSecondary": (NEUTRAL[600], NEUTRAL[300]),  # הסברים, לשוניות לא נבחרות
-    "textTertiary": (NEUTRAL[400], NEUTRAL[500]),  # המפריד "|" וטקסט חלש
-    "border": (NEUTRAL[100], NEUTRAL[700]),
-    "disabled": (NEUTRAL[200], NEUTRAL[600]),
-    "success": (SUCCESS[500], SUCCESS[500]),  # נלקח
-    "successSoft": (SUCCESS[50], SUCCESS[800]),
-    "error": (ERROR[500], ERROR[500]),  # פוספס, פעולה הרסנית
-    "errorSoft": (ERROR[50], ERROR[800]),
-    "warning": (WARNING[500], WARNING[500]),
-    "warningSoft": (WARNING[200], WARNING[800]),
-    "info": (INFO[500], INFO[200]),
-    "infoSoft": (INFO[200], INFO[800]),
+    "primary": (SAND[800], SAND[50]),  # הכפתור הראשי, הלשונית הנבחרת, הבחירה במסכי הפתיחה
+    "primaryPressed": (SAND[900], SAND[200]),
+    "primaryDeep": (SAND[700], SAND[300]),
+    "primarySoft": (SAND[100], SAND[750]),
+    "onPrimary": (SAND[0], SAND[900]),  # טקסט על הכפתור הראשי
+    "accent": (PEACH[400], PEACH[300]),  # טבעות ופסים (רק ציור, לא טקסט)
+    "accentText": (PEACH[600], PEACH[300]),  # טקסט בצבע המוביל ("הבא בתור")
+    "accentSoft": (PEACH[50], PEACH[800]),
+    "page": (SAND[50], SAND[900]),  # רקע המסך (מתחת להדרגה)
+    "card": (SAND[0], SAND[850]),  # כרטיסים, סרגל הלשוניות
+    "inset": (SAND[100], SAND[800]),  # משהו בתוך כרטיס, מסילה של פס התקדמות
+    "textStrong": (SAND[900], SAND[0]),  # כותרות
+    "text": (SAND[800], SAND[50]),  # רוב הטקסט
+    "textSecondary": (SAND[600], "#C9BCB2"),  # הסברים, לשוניות לא נבחרות
+    "textTertiary": (SAND[400], SAND[500]),  # מפרידים וקישוטים בלבד
+    "border": (SAND[100], SAND[750]),
+    "borderStrong": (SAND[200], SAND[700]),  # מסגרת של כרטיס בחירה, עיגול סימון ריק
+    "disabled": (SAND[200], SAND[700]),
+    "success": (SAGE[600], SAGE[400]),
+    "successSoft": (SAGE[50], SAGE[800]),
+    "error": (CLAY[600], CLAY[300]),
+    "errorSoft": (CLAY[50], CLAY[800]),
+    "warning": (HONEY[500], HONEY[300]),
+    "warningSoft": (HONEY[100], HONEY[800]),
+    "info": (DUSK[500], DUSK[300]),
+    "infoSoft": (DUSK[100], DUSK[800]),
+    # הזוהר ברקע ובכרטיסים (בכהה: גוונים עמוקים של אותם צבעים)
+    "glowPeach": (PEACH[100], PEACH[800]),
+    "glowRose": (ROSE[100], ROSE[800]),
+    "glowHoney": (HONEY[100], HONEY[800]),
+    "glowDusk": (DUSK[100], DUSK[800]),
+    # שלושת הצבעים של הטבעות: בוקר, צהריים, ערב
+    "morning": (HONEY[500], HONEY[300]),
+    "noon": (PEACH[400], PEACH[300]),
+    "evening": (ROSE[400], ROSE[300]),
 }
 
-# שמות ישנים (מהגרסה הקודמת לפי Apple) שעוד משמשים במסכים שלא עוצבו מחדש. כל אחד מצביע על טוקן של הערכה
+# הדרגות. משתמשות רק בצבעים שלמעלה, ולכן מתחלפות לבד במצב כהה
+GRADIENTS = {
+    "page": "radial-gradient(120% 50% at 90% -8%, var(--glowPeach) 0%, transparent 62%), "
+            "radial-gradient(90% 40% at -5% 8%, var(--glowRose) 0%, transparent 60%), var(--page)",
+    "hero": "linear-gradient(150deg, var(--glowHoney) 0%, var(--card) 48%, var(--glowRose) 130%)",
+    "tile": "linear-gradient(145deg, var(--glowHoney) 0%, var(--glowPeach) 55%, var(--glowRose) 100%)",
+    "bubble": "radial-gradient(circle at 30% 30%, var(--card) 0%, var(--glowPeach) 70%)",
+    "fade": "linear-gradient(to top, var(--page) 62%, transparent)",  # מתחת לכפתור "המשך" שצף בתחתית
+}
+RING = ("morning", "noon", "evening")  # ההדרגה של טבעת ההתקדמות הגדולה, מהתחלה לסוף
+
+# שמות ישנים (מגרסאות קודמות) שעוד משמשים במסכים שלא עוצבו מחדש. כל אחד מצביע על טוקן
 ALIASES = {
     "tint": "primary", "onTint": "onPrimary", "groupedBackground": "page", "secondaryGroupedBackground": "card",
     "tertiaryGroupedBackground": "inset", "label": "text", "secondaryLabel": "textSecondary",
-    "tertiaryLabel": "textTertiary", "separator": "border", "fill": "border", "barBackground": "card",
+    "tertiaryLabel": "textTertiary", "separator": "border", "fill": "inset", "barBackground": "card",
     "systemGreen": "success", "systemOrange": "warning", "systemRed": "error", "systemYellow": "warning",
-    "systemTeal": "info", "systemIndigo": "primary", "systemPink": "error", "systemPurple": "primary",
+    "systemTeal": "info", "systemIndigo": "info", "systemPink": "evening", "systemPurple": "info",
     "systemGray": "textTertiary",
 }
 
-# בערכה אין צבעי קטגוריות: כל התוספים בכחול, כמו התרופות בערכה
-CATEGORY_TONES = {c: "primary" for c in ("ויטמין", "מינרל", "חומצות שומן", "צמחי מרפא", "ספורט", "מערכת עיכול",
-                                         "תוספים נוספים")}
+CATEGORY_TONES = {c: "accent" for c in ("ויטמין", "מינרל", "חומצות שומן", "צמחי מרפא", "ספורט", "מערכת עיכול",
+                                        "תוספים נוספים")}
 TONES = sorted(set(COLORS) | set(ALIASES))
 
-# ---------------------------------------------------------------- טקסט (Style Guide > Typography): (גודל, משקל) בפיקסלים
-# בכל הסגנונות גובה השורה 120%. השמות כמו בערכה
+# ---------------------------------------------------------------- טקסט: (גודל, משקל) בפיקסלים
 TEXT = {
-    "display1": (46, 600), "display2": (42, 600), "display3": (36, 600),
-    "h1": (32, 700), "h2": (30, 600), "h3": (24, 400), "h4": (20, 500), "h5": (18, 500), "h7": (16, 500), "h8": (14, 600),
+    "display1": (46, 700), "display2": (40, 700), "display3": (34, 700),
+    "h1": (30, 700), "h2": (26, 700), "h3": (22, 600), "h4": (20, 600), "h5": (18, 600), "h7": (16, 600), "h8": (14, 600),
     "bodyXL": (16, 400), "bodyXLMedium": (16, 500), "bodyLBold": (14, 700), "bodyLMedium": (14, 500), "bodyM": (14, 400),
     "bodyXMMedium": (12, 500), "bodyXM": (12, 400), "captionL": (12, 400), "captionM": (10, 400),
-    "buttonL": (18, 500), "buttonM": (16, 500), "buttonS": (14, 500), "buttonSRegular": (14, 400), "buttonXS": (12, 500),
+    "buttonL": (18, 600), "buttonM": (17, 600), "buttonS": (14, 500), "buttonSRegular": (14, 400), "buttonXS": (12, 500),
 }
-# שמות ישנים של סגנונות טקסט, למסכים שעוד לא עוצבו מחדש
 TEXT_ALIASES = {"largeTitle": "h1", "title1": "h2", "title2": "h4", "title3": "h4", "headline": "h7", "body": "bodyXL",
                 "callout": "bodyXL", "subheadline": "bodyM", "footnote": "bodyM", "caption1": "captionL",
                 "caption2": "captionM"}
-# סגנונות בגודל קבוע (פיקסלים, לא גדלים עם הטקסט): השמות בסרגל הלשוניות, כמו באפליקציות של הטלפון
-TEXT_FIXED = {"tabLabel": (14, 500), "tabNote": (10, 400)}
-LINE = 1.2
+# בגודל קבוע (פיקסלים, לא גדלים עם הטקסט): השמות בסרגל הלשוניות, כמו באפליקציות של הטלפון
+TEXT_FIXED = {"tabLabel": (12, 500), "tabNote": (10, 400)}
+LINE = 1.25
 BASE_PX = 16  # גודל הבסיס (1rem). כל הטקסט ב-rem, כך שהוא גדל יחד עם הגדרת גודל הטקסט של המשתמש
-# הערכה משתמשת ב-Roboto, שאין בו עברית. Heebo הוא Roboto עם אותיות עבריות (Google Fonts, רישיון OFL)
-FONT = '"Heebo", "Roboto", system-ui, -apple-system, "Segoe UI", Arial, sans-serif'
-FONT_URL = "https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap"
+# שני גופנים שנבדקו (Google Fonts, רישיון OFL). אביטל בחרה ב-Rubik (25/12/2026)
+FONTS = {
+    "heebo": ('"Heebo", system-ui, -apple-system, "Segoe UI", Arial, sans-serif',
+              "https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap"),
+    "rubik": ('"Rubik", system-ui, -apple-system, "Segoe UI", Arial, sans-serif',
+              "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap"),
+}
+FONT, FONT_URL = FONTS["rubik"]
 
-# ---------------------------------------------------------------- רווחים ופינות (Style Guide > Spacing, Corner)
+# ---------------------------------------------------------------- רווחים, פינות וצל
 SPACE = (2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64)
-RADIUS = {"xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "xxl": 32, "pill": 100}
-RADIUS_ALIASES = {"card": "lg", "tile": "sm", "control": "md"}  # שמות ישנים
+RADIUS = {"xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 22, "xxl": 28, "pill": 100}
+RADIUS_ALIASES = {"card": "xl", "tile": "md", "control": "lg"}
+SHADOW = {"card": ("0 1px 2px rgba(74,48,32,.04), 0 10px 28px -12px rgba(74,48,32,.14)",
+                   "0 0 0 1px rgba(255,240,230,.05)"),
+          "float": ("0 10px 30px -8px rgba(47,41,37,.45)", "0 10px 30px -8px rgba(0,0,0,.6)")}
 TOUCH = 44  # גודל מינימלי לכל דבר שלוחצים עליו
-MARGIN = 20  # שוליים בצדי המסך (בערכה 20)
-FRAME = 402  # רוחב המסגרת: רוחב המסכים בערכה
-ICON = 24  # גודל אייקון רגיל בערכה
+BUTTON = 56  # גובה הכפתור הראשי (העגול) בתחתית המסך
+MARGIN = 20  # שוליים בצדי המסך
+FRAME = 402  # רוחב המסגרת: רוחב של טלפון
+ICON = 24
 
 # ---------------------------------------------------------------- גרפים (Altair לא יודע לקרוא משתני CSS)
-CHART = {"main": PRIMARY[500], "second": WARNING[500], "third": SUCCESS[500], "muted": NEUTRAL[400], "alert": ERROR[500]}
+CHART = {"main": PEACH[400], "second": HONEY[500], "third": SAGE[600], "muted": SAND[300], "alert": CLAY[600]}
 
 
 def rem(px: float) -> str:
-    """פיקסלים לפי הערכה -> rem."""
+    """פיקסלים -> rem."""
     return f"{px / BASE_PX:.4f}rem"
 
 
@@ -109,22 +140,25 @@ def color(name: str, mode: int = 0) -> str:
 
 
 def _vars(mode: int) -> str:
-    return "".join(f"--{name}: {pair[mode]};" for name, pair in COLORS.items())
+    return ("".join(f"--{name}: {pair[mode]};" for name, pair in COLORS.items())
+            + "".join(f"--shadow-{name}: {pair[mode]};" for name, pair in SHADOW.items()))
 
 
-def css() -> str:
+def css(font: str = "rubik") -> str:
     """כל הטוקנים כמשתני CSS. מצב כהה מתחלף לבד לפי הגדרת הטלפון."""
+    stack, url = FONTS[font]
     text = "".join(f"--text-{n}: {w} {rem(s)}/{LINE} var(--font);" for n, (s, w) in TEXT.items())
     text += "".join(f"--text-{n}: {w} {s}px/{LINE} var(--font);" for n, (s, w) in TEXT_FIXED.items())
     space = "".join(f"--space-{s}: {s}px;" for s in SPACE)
     radius = "".join(f"--radius-{n}: {r}px;" for n, r in RADIUS.items())
+    grads = "".join(f"--grad-{n}: {g};" for n, g in GRADIENTS.items())
     aliases = "".join(f"--{old}: var(--{new});" for old, new in ALIASES.items())
     aliases += "".join(f"--text-{old}: var(--text-{new});" for old, new in TEXT_ALIASES.items())
     aliases += "".join(f"--radius-{old}: var(--radius-{new});" for old, new in RADIUS_ALIASES.items())
     tones = "".join(f'[class*="tone-{t}"], .tone-{t} {{--tone: var(--{t});}}' for t in TONES)
-    return (f"@import url('{FONT_URL}');"
-            f":root {{color-scheme: light dark; --font: {FONT}; {_vars(0)} {aliases} {text} {space} {radius}"
-            f"--touch: {TOUCH}px; --margin: {MARGIN}px; --frame: {FRAME}px; --icon: {ICON}px;}}"
+    return (f"@import url('{url}');"
+            f":root {{color-scheme: light dark; --font: {stack}; {_vars(0)} {grads} {aliases} {text} {space} {radius}"
+            f"--touch: {TOUCH}px; --button: {BUTTON}px; --margin: {MARGIN}px; --frame: {FRAME}px; --icon: {ICON}px;}}"
             f"@media (prefers-color-scheme: dark) {{:root {{{_vars(1)}}}}}"
             f"{tones}")
 
@@ -143,10 +177,10 @@ def config_toml() -> str:
         c = {k: v[m] for k, v in COLORS.items()}
         return (f'\n[theme.{name}]\nprimaryColor = "{c["primary"]}"\nbackgroundColor = "{c["page"]}"\n'
                 f'secondaryBackgroundColor = "{c["card"]}"\ntextColor = "{c["text"]}"\n'
-                f'borderColor = "{c["border"]}"\n')
+                f'borderColor = "{c["borderStrong"]}"\n')
     return ("# נכתב על ידי theme.py (python theme.py). לא לערוך ידנית: משנים את theme.py ומריצים שוב.\n"
             "# אחרי שינוי כאן צריך לעצור את האפליקציה ולהריץ אותה מחדש.\n"
-            f'[theme]\nbaseRadius = "{RADIUS["md"]}px"\nbaseFontSize = {BASE_PX}\nfont = "Heebo, Roboto, sans-serif"\n'
+            f'[theme]\nbaseRadius = "{RADIUS["lg"]}px"\nbaseFontSize = {BASE_PX}\nfont = "Rubik, sans-serif"\n'
             "showWidgetBorder = false\n" + mode("light", 0) + mode("dark", 1))
 
 
