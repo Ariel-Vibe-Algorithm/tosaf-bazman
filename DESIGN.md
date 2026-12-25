@@ -1,5 +1,24 @@
 # DESIGN.md — Apple Human Interface Design System
 
+> **Update 25/12/2026 (branch `ui-warm`), approved by Avital: the warm direction.** Inspired by modern one-question-per-screen
+> onboarding apps (style only: no brand, logo or screens copied). This section wins over the older ones below where they disagree.
+>
+> ### Decisions (warm)
+> - **Colours:** warm scales in `theme.py` (Sand, Peach, Rose, Honey, Sage, Clay, Dusk). The main button is charcoal (Sand 800), not black.
+>   Peach is the accent for graphics only. Text uses `accentText`, which passes contrast (4.9:1 on white). Gradients: `--grad-page`
+>   (soft glows behind every screen), `--grad-hero`, `--grad-tile`, `--grad-fade` (under the floating "המשך" button).
+> - **Dark mode:** the same idea at night: warm dark brown, not cold black.
+> - **Font:** **Rubik** (Avital chose it over Heebo after seeing both, 25/12/2026).
+> - **Onboarding:** one question per screen with a round back button and a thin progress bar; big choice cards with an icon bubble and a
+>   radio at the end; a floating charcoal "המשך" pill. "דילוג" shows a sample schedule.
+> - **Today:** a big summary card (taken/total, a gradient ring, next dose), three small cards (morning, noon, evening), then one card per
+>   dose with a round 44px "לקחתי" button (green with a check when taken). No week strip or filter tabs (no history to show). "+ הוספה" in the
+>   section header instead of a floating "+" button, which covered the tick circles.
+> - **No scrolling:** every screen fits on 390×844 and 412×915. Number cards sit two per row. On short phones (height ≤ 720px) spacing and
+>   titles shrink a little. Only a long dose list or the long vitamin D form may scroll.
+> - **Logo:** the same capsule and clock, recoloured in honey, peach and rose.
+> - **Icons:** self-drawn stroke icons added to `assets/icons/` (sunrise, sun, moon, dumbbell, rest, check, back, bell), drawn through `icons.py`.
+
 > **Update 23/12/2026 (branch `ui-pill-mind`): the visual source of truth is now the Figma kit "Pill Mind – Medication
 > Reminder App (Community)":** https://www.figma.com/design/sa5l0SADjfQETrH4Vd0sMt
 > Colours, type, spacing, corners, icons and components come from its pages *Style Guide*, *Components*, *Icon Pack* and
