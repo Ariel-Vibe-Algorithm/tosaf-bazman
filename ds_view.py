@@ -1,26 +1,32 @@
-"""מסך מערכת העיצוב (מוסתר): הטוקנים, הטקסט, האייקונים והרכיבים של ערכת Pill Mind, לבדיקה בבהיר ובכהה.
+"""מסך מערכת העיצוב (מוסתר): הטוקנים, ההדרגות, הטקסט, האייקונים והרכיבים, לבדיקה בבהיר ובכהה.
 
 נפתח בכתובת ?screen=design-system. לא מופיע בסרגל הלשוניות.
 """
 import streamlit as st
 
 import icons
+import schedule_view
 import theme
 import ui
 
 
 def show():
-    ui.greeting("Design System", "ערכת Pill Mind · מוסתר, לבדיקה בלבד", "")
+    ui.app_header(schedule_view.ICON, "Design System")
+    ui.page_title("מערכת העיצוב", "מוסתר, לבדיקה בלבד")
 
     ui.section_title("צבעים")
     sw = "".join(f'<div class="ds-sw"><div><i style="background:{lt}"></i><i style="background:{dk}"></i></div>{name}</div>'
                  for name, (lt, dk) in theme.COLORS.items())
     st.markdown(f'<div class="ds-grid">{sw}</div>', unsafe_allow_html=True)
-    scales = {"Primary": theme.PRIMARY, "Neutral": theme.NEUTRAL, "Success": theme.SUCCESS, "Error": theme.ERROR,
-              "Warning": theme.WARNING, "Info": theme.INFO}
+    scales = {"Sand": theme.SAND, "Peach": theme.PEACH, "Rose": theme.ROSE, "Honey": theme.HONEY, "Sage": theme.SAGE,
+              "Clay": theme.CLAY, "Dusk": theme.DUSK}
     st.markdown("".join(f'<div class="ds-sw"><div>{"".join(f"<i style=background:{v}></i>" for v in sc.values())}</div>'
                         f'{n}</div>' for n, sc in scales.items()), unsafe_allow_html=True)
-    st.caption("למעלה: בכל צבע, בהיר משמאל וכהה מימין. למטה: הסקאלות של הערכה, מהבהיר לכהה.")
+    st.caption("למעלה: בכל צבע, בהיר משמאל וכהה מימין. למטה: הסקאלות, מהבהיר לכהה.")
+
+    ui.section_title("הדרגות")
+    st.markdown('<div class="ds-grad">' + "".join(f'<div style="background:var(--grad-{n})">{n}</div>' for n in theme.GRADIENTS)
+                + "</div>", unsafe_allow_html=True)
 
     ui.section_title("טקסט")
     rows = "".join(f'<div class="ds-type"><span style="font:var(--text-{n})">ויטמין D3 · 13:00</span>'
@@ -37,12 +43,15 @@ def show():
                 unsafe_allow_html=True)
 
     ui.section_title("רכיבים")
-    ui.week_strip("היום, 23 בדצמבר", [(d, 20 + i, i == 3) for i, d in enumerate(["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"])])
-    ui.filter_tabs({"all": ("הכול", 4), "taken": ("נלקחו", 1), "missed": ("פוספסו", 1)}, key="ds_filter")
-    ui.dose_card("ds1", "ויטמין D3", ["עם הארוחה הגדולה"], "13:00", "next", badge="בעוד 2 ש׳ 23 ד׳")
-    ui.dose_card("ds2", "ברזל", ["לפני ארוחת הבוקר"], "07:00", "taken")
-    ui.dose_card("ds3", "מגנזיום", ["כשעה לפני השינה"], "22:00", "missed")
-    ui.dose_card("ds4", "סידן", ["עם ארוחת הצהריים"], "13:00", "wait")
+    ui.summary_card(2, 4, "הבא בתור: ברזל · 19:30")
+    ui.period_cards([("בוקר", "morning", 1, 2), ("צהריים", "noon", 1, 1), ("ערב", "evening", 0, 1)])
+    ui.dose_item("ds1", "ויטמין D3", "עם הארוחה הגדולה", "13:00", "next", chip="בעוד 2 ש׳ 23 ד׳")
+    ui.dose_item("ds2", "ברזל", "לפני ארוחת הבוקר", "07:00", "taken")
+    ui.dose_item("ds3", "מגנזיום", "כשעה לפני השינה", "22:00", "missed")
+    ui.dose_item("ds4", "סידן", "עם ארוחת הצהריים", "13:00", "wait")
+    ui.choice("בחירה", ["a", "b"], "ds_choice", {"a": "ארוחת צהריים", "b": "ארוחת ערב"}, ["time.noon", "time.evening"])
+    st.radio("מתג", ["IU", "מק\"ג"], horizontal=True, key="ds_seg")
+    st.pills("גלולות", ["ויטמין D3", "ברזל", "סידן"], selection_mode="multi", default=["ברזל"], key="ds_pills")
     ui.primary_button("כפתור ראשי", key="ds_primary")
     ui.secondary_button("כפתור משני", key="ds_secondary")
     ui.empty_state("med.capsule", "עדיין אין תוספים בלוח", "בוחרים אותם פעם אחת, והלוח של כל יום נבנה לבד.",
