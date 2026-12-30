@@ -509,6 +509,7 @@ python scripts/build_timing_rules.py data/timing_rules.csv           # טבלת 
 python scripts/make_xlsx.py data/timing_rules.csv docs/timing_rules.xlsx  # גרסת Excel לקריאה
 python scripts/test_all_models.py          # M3: כל המודלים, baseline וכלל על ה-test -> docs/test_all_models.csv
 python scripts/sample_test_rows.py         # M3: 30 שורות אקראיות מה-test -> docs/test_sample_30.csv
+python scripts/check_risk_view.py          # בדיקה: הציון במסך "ויטמין D" זהה למודל (להריץ אחרי כל שינוי באפליקציה)
 ```
 
 את `docs/index.html` (עמוד ההגשה של M3) לא בונה סקריפט. אם המספרים משתנים, מעדכנים אותו ידנית מתוך שני קובצי ה-CSV.
@@ -555,7 +556,8 @@ python scripts/sample_test_rows.py         # M3: 30 שורות אקראיות מ
 | שם | פקולטה | תפקיד מוביל | GitHub |
 |---|---|---|---|
 | רן רפאילוב | מדעי הבריאות, מדעי התזונה, שנה א׳ | מתכנת: ריפו, Streamlit, עבודה עם Claude | [refaeloveran](https://github.com/refaeloveran) |
-| פולינה שיפיצין | מדעי הבריאות, מדעי התזונה, שנה א׳ | נתונים ומוצר: איסוף וניקוי NHANES, טבלת המחקרים, טבלת כללי התזמון, Data Card והדשבורד | [polina414](https://github.com/polina414) |
+| פולינה שיפיצין | מדעי הבריאות, מדעי התזונה, שנה א׳ | מוצר: הבחירה וההדגמה. ב-M2: איסוף וניקוי NHANES, טבלת המחקרים, טבלת כללי התזמון, Data Card והדשבורד | [polina414](https://github.com/polina414) |
+| עוז לוי | — | נתונים: מחברת המודל (M3), הקובץ למודל עם שינה וישיבה, טבלת כל המודלים על ה-test, 30 השורות, הבדיקה הכנה ובדיקת מסך הסיכון | [OzLevy1111](https://github.com/OzLevy1111) |
 | אביטל מגנצא | מדעי הבריאות, מדעי התזונה, שנה א׳ | UX/UI: מה המשתמש רואה, עיצוב הדשבורד וההדגמה | [avitalmag](https://github.com/avitalmag) |
 
 > כל חברי הצוות כותבים קוד עם Claude, וכל אחד עושה commit מהחשבון שלו.
