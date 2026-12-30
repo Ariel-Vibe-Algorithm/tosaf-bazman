@@ -242,7 +242,8 @@ def show_risk_view():
     row = row.iloc[0] if not row.empty else table.iloc[0 if score <= 0.5 else -1]
     recommend = score >= THRESHOLD
 
-    n, lo, hi, pct = int(row["size"]), row.lo * 100, row.hi * 100, row["mean"] * 100
+    n, hi, pct = int(row["size"]), row.hi * 100, row["mean"] * 100
+    lo = max(row.lo, 0) * 100  # pd.cut מתחיל את הטווח הראשון קצת מתחת ל-0, ובלי זה מוצג "-0"
     tone = "systemOrange" if recommend else "systemGreen"  # כתום ולא אדום: זו המלצה להיבדק, לא אבחנה
     st.markdown(f'<div class="gauge tone-{tone}" style="--p:{score * 100:.0f}%"><div class="in"><div class="num">{score * 100:.0f}'
                 '</div><div class="cap">ציון סיכון מתוך 100</div></div></div>'
