@@ -19,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+import deficiency
 import icons
 import theme
 import ui
@@ -470,6 +471,7 @@ def show_home(rules: pd.DataFrame):
     ui.app_header(ICON, f"{DAY_NAMES[t.weekday()]}, {t.day} ב{MONTHS_HE[t.month - 1]}")
     got = ready(rules)
     if got is None:
+        deficiency.today_card()  # גם בלי תוספים בלוח: בדיוק להם הנורה חשובה
         return
     table, notes, day = got
     taken = st.session_state["s_taken"]
@@ -485,6 +487,7 @@ def show_home(rules: pd.DataFrame):
     parts = table.minutes.map(lambda m: period(m, day))
     ui.period_cards([(short, k, int(table[parts == n]["תוסף"].isin(taken).sum()), int((parts == n).sum()))
                      for n, k, short in PARTS])
+    deficiency.today_card()
 
     if any(lvl == "error" for lvl, _ in notes):  # התנגשות שלא נפתרה חייבת להופיע במסך הראשי
         with ui.section("conflict"):
@@ -653,6 +656,7 @@ def show_alerts(sel: pd.DataFrame, notes: list):
 def show_profile():
     setup()
     title("השעות שלי", "הלוח נבנה לפי השעות האלה.")
+    deficiency.setup()
     a, b = st.columns(2)
     a.time_input("קימה", key="s_wake", step=900)
     b.time_input("ארוחת בוקר", key="s_bf", step=900)
@@ -669,7 +673,9 @@ def show_profile():
         st.warning(workout_problem())
     else:
         st.button("ללוח שלי", type="primary", width="stretch", on_click=go_to, args=("home",))
-    st.caption("הלוח, הסימונים וההיסטוריה נשמרים רק במכשיר הזה.")
+    st.markdown("**קצת עליך** (לבדיקה אם ייתכן שחסר לך ויטמין D, ברזל או ויטמין C)")
+    deficiency.about_fields()
+    st.caption("הלוח, הסימונים, ההיסטוריה וארבע התשובות האלה נשמרים רק במכשיר הזה.")
     st.button("לעבור שוב על שאלות הפתיחה", type="tertiary", key="redo_onboarding", on_click=redo_onboarding)
     st.button("איפוס הלוח והשעות", type="tertiary", icon=":material/restart_alt:", key="reset", on_click=reset)
     with st.expander("על האפליקציה"):

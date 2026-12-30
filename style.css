@@ -314,6 +314,7 @@ button[kind="tertiary"]:not(.st-key-bottom_nav *) p {font: var(--text-buttonS); 
   border-radius: var(--radius-tile); display: grid; place-items: center; margin: 0;
   background: var(--grad-tile); color: var(--accentText); font-size: var(--space-20); font-variation-settings: "FILL" 1;}
 [class*="tone-error"] [data-testid="stIconMaterial"] {background: var(--errorSoft); color: var(--error);}
+[class*="tone-warn"] [data-testid="stIconMaterial"] {background: var(--warningSoft); color: var(--warning);}
 [class*="st-key-row_"] button [data-testid="stMarkdownContainer"] {min-width: 0;}
 [class*="st-key-row_"] button p {text-align: right; font: var(--text-bodyM); color: var(--textSecondary);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}

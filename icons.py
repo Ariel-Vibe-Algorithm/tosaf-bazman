@@ -94,7 +94,7 @@ ICONS = {
     "list": "checklist", "day": "calendar_month", "clock": "schedule", "alerts": "warning",
     "reminders": "notifications", "guide": "menu_book", "research": "science", "blood": "bloodtype",
     "model": "psychology", "calendar": "calendar_month", "sleep": "bedtime", "workout": "fitness_center",
-    "meal": "restaurant",
+    "meal": "restaurant", "bulb": "lightbulb",
     "cat.ויטמין": "pill", "cat.מינרל": "diamond", "cat.חומצות שומן": "water_drop", "cat.מערכת עיכול": "gastroenterology",
     "cat.ספורט": "fitness_center", "cat.צמחי מרפא": "eco", "cat.תוספים נוספים": "science",
     "supp.1": "sunny", "supp.12": "bloodtype", "supp.13": "bedtime", "supp.14": "skeleton", "supp.20": "set_meal",

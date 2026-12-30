@@ -6,7 +6,10 @@ separations, the history page, the hours page and the vitamin D form. For each p
 2. valid hours always reach the summary ("הלוח שלך מוכן", or "השעות שלך שמורות" with no supplements);
 3. wrong hours are stopped at the right step with a clear message, never a dead end;
 4. every dose in the schedule falls between waking up and going to sleep;
-5. the vitamin D score on the screen equals the saved model.
+5. the vitamin D score on the screen equals the saved model;
+6. the bulb on Today (added 30/12): lights exactly for the nutrients deficiency.check() finds, never for a
+   supplement already in the plan, each bulb page opens and shows the same score; no "about you" answers =
+   an invitation row instead. deficiency_ok() also checks the scores against the models directly.
 The people include the case that broke on 30/12/2026 (wake 04:30, sleep 00:30, late meals, no supplements),
 night owls who sleep after midnight, shift workers, people with no supplements and people with 8.
 Run from the repo root:  python scripts/check_100_people.py   (about 5-10 minutes, uses all CPU cores)
@@ -68,7 +71,10 @@ def make_people(names: list[str]) -> list[dict]:
         workout = q15(rnd.uniform(wake, sleep)) if rnd.random() < 0.4 else None
         people.append(dict(name=f"אדם {len(people) + 1}", chosen=chosen, wake=wake, bf=bf, lunch=lunch,
                            dinner=dinner, sleep=sleep, big=rnd.choice(["lunch", "dinner"]), workout=workout))
-    for p in people:  # a vitamin D form for everyone
+    for p in people:  # a vitamin D form for everyone, and "about you" for 85% (the rest skip it)
+        p["about"] = None if rnd.random() < 0.15 else dict(
+            s_age=rnd.randint(18, 80), s_sex=rnd.choice(["female", "male"]), s_height=rnd.randint(150, 195),
+            s_weight=rnd.randint(45, 130))
         uses = rnd.random() < 0.6
         p["risk"] = dict(r_age=rnd.randint(18, 80), r_sex=rnd.choice(["female", "male"]), r_height=rnd.randint(150, 195),
                          r_weight=rnd.randint(45, 130), r_season=rnd.choice(["Nov-Apr", "May-Oct"]),
@@ -90,7 +96,7 @@ def make_people(names: list[str]) -> list[dict]:
         dict(name="הכול באותה שעה", bf=420, lunch=420, dinner=420, sleep=420, workout=None, stop="meals", says="בסדר הזה"),
     ]
     for w in wrong:
-        w.update(chosen=["ברזל"], wake=420, big="lunch", risk=None)
+        w.update(chosen=["ברזל"], wake=420, big="lunch", risk=None, about=None)
     return people + wrong[:N_WRONG]
 
 
@@ -156,6 +162,10 @@ def check_person(p: dict) -> list[str]:
     at = at.multiselect(key="ob_more").set_value(p["chosen"]).run()
     if not press("ob_next_supps") or err("שלב התוספים"):
         return bad + ["שלב התוספים: הכפתור המשך נעול"]
+    for k, v in (p["about"] or {}).items():
+        at = (at.radio(key=k) if k == "s_sex" else at.number_input(key=k)).set_value(v).run()
+    if not press("ob_next_about") or err("שלב קצת עליך"):
+        return bad + ["שלב קצת עליך: הכפתור המשך נעול"]
     at = at.time_input(key="s_wake").set_value(hm(p["wake"])).run()
     press("ob_next_wake")
     for k in ("bf", "lunch", "dinner"):
@@ -217,7 +227,7 @@ def check_person(p: dict) -> list[str]:
         at = at.run()
         if err(f"חלון {tab}/{page or 'ראשי'}"):
             return bad
-    hist = [k for k in [b.key for b in at.button] if k and "history" in k]
+    bad += bulb_ok(at, p, err)
     if p["risk"]:
         model, shares, cap = model_tools()
         at.session_state["tab"], at.session_state["page"] = "vitd", None
@@ -231,6 +241,62 @@ def check_person(p: dict) -> list[str]:
         if not shown or int(shown.group(1)) != exp:
             bad.append(f"ויטמין D: המסך {shown.group(1) if shown else '?'} מול המודל {exp}")
     return bad
+
+
+def bulb_ok(at, p, err) -> list[str]:
+    """The bulb card on Today and its pages."""
+    import deficiency
+    bad = []
+    at.session_state["tab"], at.session_state["page"] = "home", None
+    at = at.run()
+    keys = {b.key for b in at.button}
+    if p["about"] is None:
+        return [] if "btn_def_about" in keys else ["נורה: בלי 'קצת עליך' אין הזמנה לענות"]
+    res = deficiency.check({**p["about"], "s_chosen": p["chosen"], "s_wake": hm(p["wake"]), "s_sleep": hm(p["sleep"])})
+    want = {f"btn_def_{r['key']}" for r in res if r["lit"]}
+    shown = {k for k in keys if k and k.startswith("btn_def_") and k != "btn_def_about"}
+    if shown != want:
+        bad.append(f"נורה: במסך {sorted(shown)} במקום {sorted(want)}")
+    for r in res:
+        if r["lit"] and deficiency.NUTRIENTS[r["key"]]["supp"] in p["chosen"]:
+            bad.append(f"נורה דולקת ל-{r['key']} למרות שהתוסף בלוח")
+        if not r["lit"]:
+            continue
+        at.session_state["page"] = f"def_{r['key']}"
+        at = at.run()
+        if err(f"דף הנורה {r['key']}"):
+            return bad
+        num = re.search(r'class="num">(\d+)<', " ".join(m.value for m in at.markdown))
+        if not num or int(num.group(1)) != round(r["score"] * 100):
+            bad.append(f"דף הנורה {r['key']}: {num.group(1) if num else '?'} במקום {round(r['score'] * 100)}")
+    return bad
+
+
+def deficiency_ok() -> list[str]:
+    """The bulb scores, built by hand and compared with deficiency.score (iron and vitamin C have no cycle)."""
+    sys.path.insert(0, str(ROOT))
+    import json
+    import deficiency
+    rep = json.loads((ROOT / "docs" / "deficiency_models.json").read_text(encoding="utf-8"))
+    out = []
+    for about, chosen in [(dict(s_age=25, s_sex="female", s_height=160, s_weight=55), []),
+                          (dict(s_age=70, s_sex="male", s_height=175, s_weight=95), ["מגנזיום", "ויטמין D3"]),
+                          (dict(s_age=40, s_sex="female", s_height=168, s_weight=70), ["ברזל", "ויטמין C", "קריאטין"])]:
+        state = {**about, "s_chosen": chosen, "s_wake": time(7), "s_sleep": time(23)}
+        person = deficiency.person(state)
+        if person["sleep_weekday_h"] != 8 or person["n_supplements"] != len(chosen):
+            out.append(f"נורה: תכונות שגויות {person}")
+        for key, name in (("iron", "iron_low"), ("vitc", "vitc_low")):
+            model = joblib.load(ROOT / "models" / f"{name}.joblib")
+            shares = rep[name]["race_share"]
+            rows = pd.DataFrame([{**person, "race_ethnicity": r} for r in shares])[rep[name]["features"]]
+            exp = float(np.dot(model.predict_proba(rows)[:, 1], list(shares.values())))
+            if abs(exp - deficiency.score(key, person)) > 1e-9:
+                out.append(f"נורה {key}: {deficiency.score(key, person):.4f} מול {exp:.4f}")
+        lit = {r["key"] for r in deficiency.check(state) if r["lit"]}
+        if any(deficiency.NUTRIENTS[k]["supp"] in chosen for k in lit):
+            out.append(f"נורה דולקת לתוסף שבלוח: {lit}")
+    return out
 
 
 def history_page_ok() -> list[str]:
@@ -256,9 +322,12 @@ def memory_ok() -> list[str]:
     """The browser memory must not overwrite answers given before it arrived (the bug of 30/12)."""
     sys.path.insert(0, str(ROOT))
     from memory import started
+    from memory import unpack
+    got = unpack('{"s_age": 30, "s_sex": "male", "s_height": 300, "s_weight": "x"}', set(), [])
+    bad = [] if got == {"s_age": 30, "s_sex": "male"} else [f"memory.unpack של קצת עליך: {got}"]
     cases = [({}, False), ({"ob_step": 0, "tab": "home"}, False), ({"ob_step": 3}, True),
              ({"s_onboarded": True}, True), ({"tab": "vitd"}, True)]
-    return [f"memory.started({s}) = {started(s)}, צריך {want}" for s, want in cases if started(s) != want]
+    return bad + [f"memory.started({s}) = {started(s)}, צריך {want}" for s, want in cases if started(s) != want]
 
 
 if __name__ == "__main__":
@@ -273,7 +342,7 @@ if __name__ == "__main__":
         kind = f"שעות שגויות ({p['stop']})" if p.get("stop") else f"{len(p['chosen'])} תוספים"
         print(("עבר   " if not bad else "נכשל  ") + f"{p['name']} [{kind}]" + ("".join(f"\n       - {b}" for b in bad)))
         failed += bool(bad)
-    for b in memory_ok() + extra:
+    for b in memory_ok() + extra + deficiency_ok():
         print("נכשל  " + b)
         failed += 1
     n_valid = sum(1 for p in people if not p.get("stop"))

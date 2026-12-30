@@ -150,6 +150,9 @@ def nav(step: int, next_label: str = "המשך"):
 
 def show_risk_view():
     state = st.session_state
+    for r, s in (("r_age", "s_age"), ("r_sex", "s_sex"), ("r_height", "s_height"), ("r_weight", "s_weight")):
+        if state.get(s) is not None:  # מה שכבר ענו ב"קצת עליך" ממלא את הטופס (ואפשר לשנות כאן)
+            state.setdefault(r, state[s])
     for key, value in DEFAULTS.items():
         state.setdefault(key, value)
     state.setdefault("r_season", "Nov-Apr" if date.today().month in (11, 12, 1, 2, 3, 4) else "May-Oct")

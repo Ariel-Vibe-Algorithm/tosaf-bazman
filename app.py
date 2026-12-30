@@ -8,6 +8,7 @@
 - data_view.py: נתונים ומחקרים
 - memory.py: שמירת הלוח האישי בדפדפן
 - onboarding.py: מסכי הפתיחה (שאלה אחת בכל מסך), בפעם הראשונה בלבד
+- deficiency.py: הנורה במסך "היום" (ייתכן שחסר ויטמין D, ברזל או ויטמין C) והדף שלה
 - theme.py: הטוקנים של העיצוב (DESIGN.md). icons.py: האייקונים. ui.py: אבני הבניין
 - ds_view.py: מסך מערכת העיצוב המוסתר (?screen=design-system)
 """
@@ -17,6 +18,7 @@ import pandas as pd
 import streamlit as st
 
 import data_view
+import deficiency
 import onboarding
 import risk_view
 import schedule_view
@@ -59,7 +61,9 @@ if not state.get("s_onboarded"):  # בפעם הראשונה: מסכי הפתיח
     st.stop()
 
 with st.container(key=f"win_{tab}_{page or 'main'}"):
-    if tab == "home":
+    if tab == "home" and str(page).startswith("def_"):
+        deficiency.show_detail(page[4:])
+    elif tab == "home":
         schedule_view.show_home(rules)
     elif tab == "supps":
         schedule_view.show_supplements(rules, page)

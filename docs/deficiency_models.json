@@ -1,0 +1,330 @@
+{
+ "iron_low": {
+  "target": "iron_low",
+  "rows": 5898,
+  "n_train": 4718,
+  "n_test": 1180,
+  "pct_low_all": 6.5,
+  "features": [
+   "age_years",
+   "sex",
+   "race_ethnicity",
+   "exam_season",
+   "bmi",
+   "takes_supplement",
+   "n_supplements",
+   "supp_vitd_mcg",
+   "supp_vitc_mg",
+   "supp_magnesium_mg",
+   "supp_iron_mg",
+   "supp_zinc_mg",
+   "supp_b12_mcg",
+   "supp_calcium_mg",
+   "takes_creatine",
+   "takes_probiotic",
+   "takes_fish_oil",
+   "takes_multivitamin",
+   "takes_protein_powder",
+   "sleep_weekday_h",
+   "sleep_weekend_h",
+   "sedentary_min"
+  ],
+  "chosen": "logistic regression",
+  "cv": {
+   "logistic regression": {
+    "roc_auc": 0.763,
+    "recall": 0.786,
+    "precision": 0.134,
+    "train_roc_auc": 0.785
+   },
+   "random forest": {
+    "roc_auc": 0.778,
+    "recall": 0.568,
+    "precision": 0.179,
+    "train_roc_auc": 0.988
+   },
+   "gradient boosting": {
+    "roc_auc": 0.744,
+    "recall": 0.295,
+    "precision": 0.184,
+    "train_roc_auc": 1.0
+   },
+   "decision tree (depth 5)": {
+    "roc_auc": 0.726,
+    "recall": 0.734,
+    "precision": 0.147,
+    "train_roc_auc": 0.828
+   },
+   "baseline: always 'not low'": {
+    "roc_auc": 0.5,
+    "recall": 0.0,
+    "precision": 0.0,
+    "train_roc_auc": 0.5
+   }
+  },
+  "test": {
+   "roc_auc": 0.774,
+   "recall": 0.789,
+   "precision": 0.138,
+   "accuracy": 0.669,
+   "tn": 730,
+   "fp": 374,
+   "fn": 16,
+   "tp": 60,
+   "baseline_accuracy": 0.936,
+   "n_low": 76
+  },
+  "train_recall": 0.818,
+  "score_bins": [
+   {
+    "lo": 0.0,
+    "hi": 0.2,
+    "n": 359,
+    "pct_low": 1.1
+   },
+   {
+    "lo": 0.2,
+    "hi": 0.4,
+    "n": 277,
+    "pct_low": 2.2
+   },
+   {
+    "lo": 0.4,
+    "hi": 0.5,
+    "n": 110,
+    "pct_low": 5.5
+   },
+   {
+    "lo": 0.5,
+    "hi": 0.6,
+    "n": 121,
+    "pct_low": 9.1
+   },
+   {
+    "lo": 0.6,
+    "hi": 0.8,
+    "n": 276,
+    "pct_low": 14.9
+   },
+   {
+    "lo": 0.8,
+    "hi": 1.0,
+    "n": 37,
+    "pct_low": 21.6
+   }
+  ],
+  "race_share": {
+   "Non-Hispanic White": 0.376,
+   "Non-Hispanic Black": 0.2098,
+   "Mexican American": 0.1306,
+   "Non-Hispanic Asian": 0.1297,
+   "Other Hispanic": 0.1003,
+   "Other/Multiracial": 0.0536
+  },
+  "train_mean": {
+   "num__age_years": 0.0,
+   "num__bmi": -0.0,
+   "num__takes_supplement": -0.0,
+   "num__n_supplements": -0.0,
+   "num__supp_vitd_mcg": -0.0,
+   "num__supp_vitc_mg": -0.0,
+   "num__supp_magnesium_mg": 0.0,
+   "num__supp_iron_mg": 0.0,
+   "num__supp_zinc_mg": 0.0,
+   "num__supp_b12_mcg": 0.0,
+   "num__supp_calcium_mg": 0.0,
+   "num__takes_creatine": 0.0,
+   "num__takes_probiotic": 0.0,
+   "num__takes_fish_oil": 0.0,
+   "num__takes_multivitamin": 0.0,
+   "num__takes_protein_powder": -0.0,
+   "num__sleep_weekday_h": -0.0,
+   "num__sleep_weekend_h": -0.0,
+   "num__sedentary_min": 0.0,
+   "cat__sex_female": 0.59178,
+   "cat__sex_male": 0.40822,
+   "cat__race_ethnicity_Mexican American": 0.13056,
+   "cat__race_ethnicity_Non-Hispanic Asian": 0.12972,
+   "cat__race_ethnicity_Non-Hispanic Black": 0.20983,
+   "cat__race_ethnicity_Non-Hispanic White": 0.37601,
+   "cat__race_ethnicity_Other Hispanic": 0.10025,
+   "cat__race_ethnicity_Other/Multiracial": 0.05362,
+   "cat__exam_season_May-Oct": 0.50848,
+   "cat__exam_season_Nov-Apr": 0.49152
+  },
+  "top_coef": {
+   "sex_male": -1.1,
+   "sex_female": 0.75,
+   "race_ethnicity_Other/Multiracial": -0.66,
+   "age_years": -0.56,
+   "race_ethnicity_Non-Hispanic White": -0.34,
+   "race_ethnicity_Mexican American": 0.3,
+   "exam_season_Nov-Apr": -0.27,
+   "race_ethnicity_Other Hispanic": 0.21
+  }
+ },
+ "vitc_low": {
+  "target": "vitc_low",
+  "rows": 4949,
+  "n_train": 3959,
+  "n_test": 990,
+  "pct_low_all": 6.6,
+  "features": [
+   "age_years",
+   "sex",
+   "race_ethnicity",
+   "exam_season",
+   "bmi",
+   "takes_supplement",
+   "n_supplements",
+   "supp_vitd_mcg",
+   "supp_vitc_mg",
+   "supp_magnesium_mg",
+   "supp_iron_mg",
+   "supp_zinc_mg",
+   "supp_b12_mcg",
+   "supp_calcium_mg",
+   "takes_creatine",
+   "takes_probiotic",
+   "takes_fish_oil",
+   "takes_multivitamin",
+   "takes_protein_powder",
+   "sleep_weekday_h",
+   "sleep_weekend_h",
+   "sedentary_min"
+  ],
+  "chosen": "logistic regression",
+  "cv": {
+   "logistic regression": {
+    "roc_auc": 0.767,
+    "recall": 0.742,
+    "precision": 0.133,
+    "train_roc_auc": 0.793
+   },
+   "random forest": {
+    "roc_auc": 0.768,
+    "recall": 0.496,
+    "precision": 0.163,
+    "train_roc_auc": 0.992
+   },
+   "gradient boosting": {
+    "roc_auc": 0.738,
+    "recall": 0.242,
+    "precision": 0.183,
+    "train_roc_auc": 1.0
+   },
+   "decision tree (depth 5)": {
+    "roc_auc": 0.718,
+    "recall": 0.696,
+    "precision": 0.126,
+    "train_roc_auc": 0.812
+   },
+   "baseline: always 'not low'": {
+    "roc_auc": 0.5,
+    "recall": 0.0,
+    "precision": 0.0,
+    "train_roc_auc": 0.5
+   }
+  },
+  "test": {
+   "roc_auc": 0.766,
+   "recall": 0.815,
+   "precision": 0.138,
+   "accuracy": 0.655,
+   "tn": 595,
+   "fp": 330,
+   "fn": 12,
+   "tp": 53,
+   "baseline_accuracy": 0.934,
+   "n_low": 65
+  },
+  "train_recall": 0.781,
+  "score_bins": [
+   {
+    "lo": 0.0,
+    "hi": 0.2,
+    "n": 265,
+    "pct_low": 0.0
+   },
+   {
+    "lo": 0.2,
+    "hi": 0.4,
+    "n": 219,
+    "pct_low": 3.2
+   },
+   {
+    "lo": 0.4,
+    "hi": 0.5,
+    "n": 123,
+    "pct_low": 4.1
+   },
+   {
+    "lo": 0.5,
+    "hi": 0.6,
+    "n": 125,
+    "pct_low": 12.0
+   },
+   {
+    "lo": 0.6,
+    "hi": 0.8,
+    "n": 216,
+    "pct_low": 15.3
+   },
+   {
+    "lo": 0.8,
+    "hi": 1.0,
+    "n": 42,
+    "pct_low": 11.9
+   }
+  ],
+  "race_share": {
+   "Non-Hispanic White": 0.3524,
+   "Non-Hispanic Black": 0.22,
+   "Non-Hispanic Asian": 0.1409,
+   "Mexican American": 0.1384,
+   "Other Hispanic": 0.0967,
+   "Other/Multiracial": 0.0515
+  },
+  "train_mean": {
+   "num__age_years": -0.0,
+   "num__bmi": 0.0,
+   "num__takes_supplement": 0.0,
+   "num__n_supplements": 0.0,
+   "num__supp_vitd_mcg": -0.0,
+   "num__supp_vitc_mg": 0.0,
+   "num__supp_magnesium_mg": 0.0,
+   "num__supp_iron_mg": -0.0,
+   "num__supp_zinc_mg": -0.0,
+   "num__supp_b12_mcg": -0.0,
+   "num__supp_calcium_mg": -0.0,
+   "num__takes_creatine": -0.0,
+   "num__takes_probiotic": -0.0,
+   "num__takes_fish_oil": 0.0,
+   "num__takes_multivitamin": 0.0,
+   "num__takes_protein_powder": -0.0,
+   "num__sleep_weekday_h": -0.0,
+   "num__sleep_weekend_h": -0.0,
+   "num__sedentary_min": 0.0,
+   "cat__sex_female": 0.51932,
+   "cat__sex_male": 0.48068,
+   "cat__race_ethnicity_Mexican American": 0.13842,
+   "cat__race_ethnicity_Non-Hispanic Asian": 0.14094,
+   "cat__race_ethnicity_Non-Hispanic Black": 0.22001,
+   "cat__race_ethnicity_Non-Hispanic White": 0.35236,
+   "cat__race_ethnicity_Other Hispanic": 0.09674,
+   "cat__race_ethnicity_Other/Multiracial": 0.05153,
+   "cat__exam_season_May-Oct": 0.50947,
+   "cat__exam_season_Nov-Apr": 0.49053
+  },
+  "top_coef": {
+   "n_supplements": -1.54,
+   "supp_vitc_mg": -1.38,
+   "supp_zinc_mg": -0.74,
+   "race_ethnicity_Mexican American": -0.67,
+   "race_ethnicity_Non-Hispanic White": 0.58,
+   "race_ethnicity_Other/Multiracial": 0.57,
+   "race_ethnicity_Non-Hispanic Asian": -0.55,
+   "sex_female": -0.52
+  }
+ }
+}

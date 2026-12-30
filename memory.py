@@ -2,7 +2,8 @@
 
 נשמר רק במכשיר עצמו, ושום דבר לא נשלח לשרת לשמירה: התוספים שנבחרו, הסיבות, השעות, הסימונים של היום
 והסימונים של הימים הקודמים (s_history, עד HISTORY_DAYS ימים).
-התשובות לשאלון ויטמין D (גיל, משקל ועוד) לא נשמרות בכוונה.
+גם גיל, מין, גובה ומשקל מ"קצת עליך" (s_age...), בשביל הנורה במסך "היום" (החלטת המשתמש 30/12/2026).
+התשובות לטופס של חלון ויטמין D (r_...) לא נשמרות.
 """
 import json
 from datetime import date, time
@@ -12,6 +13,7 @@ import streamlit as st
 
 KEY = "tosaf_bazman_v1"
 HISTORY_DAYS = 30  # כמה ימים אחורה נשמרים במסך ההיסטוריה
+ABOUT_RANGE = {"s_age": (18, 80), "s_height": (120, 220), "s_weight": (35, 250)}  # כמו deficiency.LIMITS
 TIMES = ("s_wake", "s_bf", "s_lunch", "s_dinner", "s_sleep", "s_workout")
 
 _browser = st.components.v2.component("tosaf_memory", js="""
@@ -66,6 +68,12 @@ def unpack(text: str, names: set, reasons: list) -> dict:
                 out[k] = [x for x in v if isinstance(x, str)]
             elif k == "s_history":
                 out[k] = clean_history(v)
+            elif k in ABOUT_RANGE:
+                lo, hi = ABOUT_RANGE[k]
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi:
+                    out[k] = v
+            elif k == "s_sex" and v in ("female", "male"):
+                out[k] = v
             elif (k == "s_big" and v in ("lunch", "dinner")) or (k in ("s_has_workout", "s_onboarded") and isinstance(v, bool)) \
                     or (k.startswith("s_reason_") and v in reasons):
                 out[k] = v

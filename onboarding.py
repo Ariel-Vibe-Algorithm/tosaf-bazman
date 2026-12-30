@@ -1,6 +1,6 @@
 """מסכי הפתיחה: בפעם הראשונה שואלים שאלה אחת בכל מסך, ובסוף הלוח מוכן.
 
-מסך פתיחה, ואז: אילו תוספים, מתי קמים, מתי אוכלים, איזו ארוחה הכי גדולה, מתי ישנים, האם יש אימון, וסיכום.
+מסך פתיחה, ואז: אילו תוספים, קצת עליך (גיל, מין, גובה, משקל, בשביל הנורה), מתי קמים, מתי אוכלים, איזו ארוחה הכי גדולה, מתי ישנים, האם יש אימון, וסיכום.
 כל התשובות נשמרות באותם מפתחות של הלוח (s_chosen, s_wake...), כך שאפשר לשנות הכול אחר כך ב"השעות שלי"
 וב"התוספים". אחרי הסיכום s_onboarded = True, ומסכי הפתיחה לא חוזרים (נשמר בדפדפן עם שאר הלוח).
 """
@@ -11,11 +11,12 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+import deficiency
 import icons
 import schedule_view as sv
 import ui
 
-STEPS = ["supps", "wake", "meals", "big", "sleep", "workout", "done"]
+STEPS = ["supps", "about", "wake", "meals", "big", "sleep", "workout", "done"]
 POPULAR = ["ויטמין D3", "ברזל", "מגנזיום", "סידן", "אומגה 3 (שמן דגים)", "ויטמין B12", "ויטמין C", "מולטי-ויטמין"]
 ART = Path(__file__).resolve().parent / "assets" / "app_icon.svg"
 
@@ -89,6 +90,13 @@ def show(rules: pd.DataFrame):
         st.multiselect("תוספים נוספים", others, key="ob_more", on_change=sync_more, placeholder="חיפוש תוסף")
         n = len(s["s_chosen"])
         st.caption(f"נבחרו {n} תוספים." if n else "לא לוקחים תוספים? אפשר להמשיך גם בלי, ולהוסיף אחר כך.")
+
+    elif name == "about":
+        deficiency.setup()
+        ui.step_title("קצת עליך", "כדי לבדוק אם ייתכן שחסר לך ויטמין D, ברזל או ויטמין C. נשמר רק במכשיר הזה. "
+                      "אפשר לדלג ולענות אחר כך ב\"השעות שלי\".")
+        with st.container(key="timecard"):
+            deficiency.about_fields()
 
     elif name == "wake":
         ui.step_title("מתי קמים בבוקר?", "בשעה הזו מתחיל היום שלך בלוח.")
