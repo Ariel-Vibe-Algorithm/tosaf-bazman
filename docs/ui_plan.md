@@ -92,3 +92,16 @@ taken in Chrome emulating an **iPhone 15 (390×844)** and a **Pixel 7 (412×915)
 4. **Tabs.** DESIGN.md lists Today / Supplements / History / Settings. Our 5 windows stay as they are (rule 6: no
    navigation changes) unless the team decides otherwise.
 5. **Figma frames.** Prompt 4 needs a Figma link per screen. Without one, screens are matched to DESIGN.md only.
+
+### Team decisions (30/12/2026, answered by Oz)
+1. **Tint colour: A.** Blue stays the colour of controls (buttons, links, selection); the logo stays teal.
+   Note: this question was written before the warm redesign of 25/12 (peach accent, dark primary in `theme.py`).
+   Avital: apply the decision to the current theme, or say if it no longer fits.
+2. **Today layout: B.** Group the doses by time of day (Morning / Afternoon / Evening / Bedtime) with a trailing
+   check on each dose; scrolling is allowed. This replaces the earlier hours axis with no scrolling.
+3. **History screen: B, go-ahead given.** Store past days (the ticks of each day) in the browser, next to the
+   schedule that `memory.py` already saves. This is the explicit go-ahead that CLAUDE.md rule 6 asks for, for this
+   storage change only.
+4. **Tabs: A.** Keep the 5 tabs (היום, התוספים, ויטמין D, נתונים, השעות שלי). Since there is no History tab,
+   the History screen lives inside an existing tab (for example a card or menu item in היום or התוספים).
+5. **Figma: B.** There are no Figma frames. Match each screen to DESIGN.md only.
