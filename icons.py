@@ -1,7 +1,7 @@
 """כל האייקונים באפליקציה עוברים כאן.
 
 1. האייקונים שלנו, בתיקייה assets/icons: מסט Magicoon של ערכת Pill Mind ב-Figma, ועוד כמה אייקונים בקו דק שציירנו
-   בעצמנו באותו סגנון (sunrise, moon, sun-line, dumbbell, rest, check, arrow-back, bell). הם מצוירים בצבע של טוקן
+   בעצמנו באותו סגנון (sunrise, moon, bed, sun-line, dumbbell, rest, check, arrow-back, bell). הם מצוירים בצבע של טוקן
    (currentColor), ולכן מתחלפים לבד במצב כהה:
    - `kit(name)`: HTML של אייקון בתוך טקסט או כרטיס.
    - `button_css({key: name})`: מחבר אייקון לכפתור של Streamlit לפי ה-key שלו (למשל הלשוניות למטה).
@@ -36,6 +36,7 @@ KIT = {
     "time.morning": ("sunrise", "sunrise"),
     "time.noon": ("sun-line", "sun-line"),
     "time.evening": ("moon", "moon"),
+    "time.bedtime": ("bed", "bed"),
     "workout": ("dumbbell", "dumbbell"),
     "rest": ("rest", "rest"),
 }

@@ -3,7 +3,9 @@
 בסגנון החדש (ענף ui-warm, השראה מהמסכים ששלחה אביטל):
 - app_header: הלוגו, שם האפליקציה ותאריך
 - summary_card: הכרטיס הגדול "2 מתוך 4 נלקחו היום" עם טבעת בהדרגה חמה
-- period_cards: שלושה כרטיסים קטנים: בוקר, צהריים, ערב, כל אחד עם טבעת משלו
+- period_cards: ארבעה כרטיסים קטנים: בוקר, צהריים, ערב, שינה, כל אחד עם טבעת משלו
+- group_head: כותרת קטנה עם אייקון מעל המנות של חלק אחד ביום
+- week_chart / history_days: שבעה עמודות של השבוע, ורשימת הימים במסך ההיסטוריה
 - dose_item: שורת תוסף בכרטיס, עם עיגול סימון "לקחתי" בקצה
 - section_head: כותרת של חלק עם כפתור קטן "+ הוספה"
 - step_header / step_title / step_footer: מסכי שאלה אחת (פס התקדמות, חץ חזרה, כפתור "המשך" עגול בתחתית)
@@ -168,7 +170,7 @@ def summary_card(done: int, total: int, line: str, name: str = "", hour: str = "
 
 
 def period_cards(periods: list[tuple[str, str, int, int]]):
-    """שלושה כרטיסים קטנים: [(שם, מפתח: morning/noon/evening, נלקחו, סך הכול)]."""
+    """כרטיסים קטנים בשורה: [(שם, מפתח: morning/noon/evening/bedtime, נלקחו, סך הכול)]."""
     cells = ""
     for name, key, done, total in periods:
         part = done / total if total else 0
@@ -178,6 +180,32 @@ def period_cards(periods: list[tuple[str, str, int, int]]):
                   f'<div class="pring">{ring(part, key, 64, 8, (key, key))}{icons.kit("time." + key)}</div>'
                   f'<div class="ptxt"><b>{count}</b><span>{escape(name)}</span></div></div>')
     st.markdown(f'<div class="periods">{cells}</div>', unsafe_allow_html=True)
+
+
+def group_head(name: str, key: str):
+    """כותרת של חלק ביום מעל המנות שלו. key: morning/noon/evening/bedtime (קובע אייקון וצבע)."""
+    st.markdown(f'<div class="grp tone-{key}" role="heading" aria-level="3">{icons.kit("time." + key)}{escape(name)}</div>',
+                unsafe_allow_html=True)
+
+
+def week_chart(done: int, total: int, days: list[tuple[str, str, int, int]]):
+    """כרטיס של שבעה ימים: [(אות היום, שם מלא לקורא מסך, סומנו, סך הכול)]. סך הכול 0 = אין רישום."""
+    bars = ""
+    for letter, full, n, m in days:
+        said = f"{n} מתוך {m}" if m else "אין רישום"
+        bars += (f'<div class="wday{"" if m else " none"}" role="img" aria-label="{escape(full)}: {said}">'
+                 f'<small>{f"{n}/{m}" if m else "–"}</small><div class="wbar"><i style="height:{100 * n / m if m else 0:.0f}%"></i></div>'
+                 f'<b>{escape(letter)}</b></div>')
+    st.markdown(f'<div class="week"><b class="hero-num">{done}<small>/{total}</small></b>'
+                f'<span class="hero-cap">מנות סומנו ב-7 הימים האחרונים</span><div class="wdays">{bars}</div></div>',
+                unsafe_allow_html=True)
+
+
+def history_days(days: list[tuple[str, int, int, str]]):
+    """רשימת ימים: [(תאריך, סומנו, סך הכול, שורת פירוט)]."""
+    rows = "".join(f'<div class="hday{" full" if n == m else ""}"><div><b>{escape(name)}</b><span>{escape(note)}</span></div>'
+                   f'<em>{n}/{m}</em></div>' for name, n, m, note in days)
+    st.markdown(f'<div class="hdays">{rows}</div>', unsafe_allow_html=True)
 
 
 def dose_item(key: str, name: str, sub: str, hour: str, state: str, chip: str = "", on_click=None, args=()):

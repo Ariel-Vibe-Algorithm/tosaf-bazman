@@ -23,6 +23,7 @@ import icons
 import theme
 import ui
 from data_view import supplement_card
+from memory import HISTORY_DAYS
 from nav import go_to, menu, title
 
 # ----------------------------------------------------------------- עוגנים ביום
@@ -311,9 +312,36 @@ def setup():
         state["taken_date"], state["s_taken"] = today, []
 
 
+def dose_names(rules: pd.DataFrame, chosen: list) -> list[str]:
+    """שמות המנות של היום, בדיוק כמו בעמודה "תוסף" של build_schedule."""
+    ids = rules.set_index("supplement_he").id
+    out = []
+    for s in chosen:
+        n = len(PLAN[int(ids[s])])
+        out += [s] if n == 1 else [f"{s} (מנה {i} מתוך {n})" for i in range(1, n + 1)]
+    return out
+
+
+def record_day(rules: pd.DataFrame):
+    """מעדכן את היום הנוכחי בהיסטוריה: מה תוכנן ומה סומן. הימים הקודמים לא משתנים.
+    פועל רק אחרי שהלוח השמור נטען מהדפדפן, כדי שברירות המחדל לא יירשמו כאילו נבחרו."""
+    s = st.session_state
+    if not (s.get("restored") and s.get("s_onboarded")):
+        return
+    doses, today = dose_names(rules, s["s_chosen"]), s["taken_date"].isoformat()
+    past = {d: rec for d, rec in s.get("s_history", {}).items() if d != today}
+    if doses:
+        past[today] = {"all": doses, "taken": [x for x in doses if x in s["s_taken"]]}
+    s["s_history"] = dict(sorted(past.items())[-HISTORY_DAYS:])
+
+
+def clear_history():
+    st.session_state["s_history"] = {}
+
+
 def reset():
-    """חזרה להתחלה: מוחק את הבחירות, השעות והסימונים."""
-    for k in [k for k in st.session_state if str(k).startswith("s_") or k == "taken_date"]:
+    """חזרה להתחלה: מוחק את הבחירות, השעות והסימונים של היום. ההיסטוריה נמחקת רק מהמסך שלה."""
+    for k in [k for k in st.session_state if (str(k).startswith("s_") and k != "s_history") or k == "taken_date"]:
         del st.session_state[k]
     setup()
 
@@ -388,7 +416,9 @@ def status(table: pd.DataFrame, day: dict):
 
 # ================================================================= חלון: היום (הסגנון החדש, ui-warm)
 DAY_NAMES = ["יום ב׳", "יום ג׳", "יום ד׳", "יום ה׳", "יום ו׳", "שבת", "יום א׳"]  # לפי weekday() של פייתון: שני = 0
-PARTS = [("בוקר", "morning"), ("צהריים", "noon"), ("ערב", "evening")]
+# חלקי היום: (השם שמחזירה period, מפתח לצבע ולאייקון, שם קצר לכרטיס הקטן)
+PARTS = [("בוקר", "morning", "בוקר"), ("צהריים", "noon", "צהריים"), ("ערב", "evening", "ערב"),
+         ("לפני השינה", "bedtime", "שינה")]
 
 
 def greeting_text(hour: int) -> str:
@@ -404,11 +434,6 @@ def until(minutes: float) -> str:
     return "בעוד " + " ".join(x for x in (f"{h} ש׳" if h else "", f"{m} ד׳" if m else "") if x)
 
 
-def part_of_day(m: float) -> str:
-    """בוקר / צהריים / ערב, לשלושת הכרטיסים הקטנים (לפני השינה נספר כערב)."""
-    return "morning" if m < 12 * 60 else "noon" if m < 17 * 60 else "evening"
-
-
 def show_home(rules: pd.DataFrame):
     setup()
     t = now()
@@ -421,15 +446,15 @@ def show_home(rules: pd.DataFrame):
     nxt, late = status(table, day)
     m_now = t.hour * 60 + t.minute
     left = len(table) - int(table["תוסף"].isin(taken).sum())
-    ui.page_title(greeting_text(t.hour))  # כמה נשארו כתוב בכרטיס הגדול, אז אין שורת הסבר (המסך נכנס בלי גלילה)
+    ui.page_title(greeting_text(t.hour))  # כמה נשארו כתוב בכרטיס הגדול, אז אין שורת הסבר
 
     if nxt is not None:
         ui.summary_card(len(table) - left, len(table), "הבא בתור:", nxt["תוסף"], nxt["שעה"])
     else:
         ui.summary_card(len(table) - left, len(table), "כל הכבוד, סיימת להיום")
-    parts = table.minutes.map(part_of_day)
-    ui.period_cards([(n, k, int(table[parts == k]["תוסף"].isin(taken).sum()), int((parts == k).sum()))
-                     for n, k in PARTS])
+    parts = table.minutes.map(lambda m: period(m, day))
+    ui.period_cards([(short, k, int(table[parts == n]["תוסף"].isin(taken).sum()), int((parts == n).sum()))
+                     for n, k, short in PARTS])
 
     if any(lvl == "error" for lvl, _ in notes):  # התנגשות שלא נפתרה חייבת להופיע במסך הראשי
         with ui.section("conflict"):
@@ -437,13 +462,18 @@ def show_home(rules: pd.DataFrame):
                    tone="error", key="conflict", on_click=go_to, args=("supps", "alerts"))
 
     ui.section_head("התוספים של היום", "הוספה", key="add_supps", on_click=go_to, args=("supps", "list"))
-    for i, d in table.iterrows():
-        name = d["תוסף"]
-        state = ("taken" if name in taken else "missed" if name in late
-                 else "next" if nxt is not None and name == nxt["תוסף"] else "wait")
-        reason = st.session_state.get(f"s_reason_{d['id']}")
-        ui.dose_item(str(i), name, d["מתי"] + (f" · {reason}" if reason else ""), d["שעה"], state,
-                     chip=until(d.minutes - m_now) if state == "next" else "", on_click=toggle, args=(name,))
+    for part, key, _ in PARTS:  # קבוצות לפי חלק היום (החלטת הצוות 30/12/2026, DESIGN.md 7.1)
+        rows = table[parts == part]
+        if rows.empty:
+            continue
+        ui.group_head(part, key)
+        for i, d in rows.iterrows():
+            name = d["תוסף"]
+            state = ("taken" if name in taken else "missed" if name in late
+                     else "next" if nxt is not None and name == nxt["תוסף"] else "wait")
+            reason = st.session_state.get(f"s_reason_{d['id']}")
+            ui.dose_item(str(i), name, d["מתי"] + (f" · {reason}" if reason else ""), d["שעה"], state,
+                         chip=until(d.minutes - m_now) if state == "next" else "", on_click=toggle, args=(name,))
     st.caption("לוחצים על העיגול אחרי שלוקחים, ולחיצה נוספת מבטלת. הלוח מתזמן בלבד, ולא אומר כמה לקחת.")
 
 
@@ -451,6 +481,7 @@ def show_home(rules: pd.DataFrame):
 PAGES = {
     "list": ("הרשימה שלי", "מה לוקחים, ולמה", "checklist"),
     "day": ("הלוח המלא", "כל המנות של היום", "calendar_today"),
+    "history": ("היסטוריה", "מה סומן בימים קודמים", "history"),
     "clock": ("שעון היום", "היום שלך במבט אחד", "schedule"),
     "alerts": ("הפרדות ואזהרות", "מה לא לקחת יחד", "warning"),
     "remind": ("תזכורות", "הלוח ביומן שלך", "notifications"),
@@ -470,6 +501,9 @@ def show_supplements(rules: pd.DataFrame, page: str | None):
         return
     if page == "list":
         show_list(rules)
+        return
+    if page == "history":
+        show_history()
         return
     got = ready(rules)
     if got is None:
@@ -493,6 +527,41 @@ def show_supplements(rules: pd.DataFrame, page: str | None):
         st.download_button("הורדת הלוח כטבלה (CSV)", table.drop(columns=["minutes", "supplement", "id", "category"])
                            .to_csv(index=False).encode("utf-8-sig"), "my_supplement_schedule.csv", "text/csv",
                            width="stretch")
+
+
+def show_history():
+    """הימים הקודמים: עמודה לכל יום בשבוע האחרון, ומתחת מה לא סומן בכל יום. נשמר רק בדפדפן."""
+    hist, today = st.session_state.get("s_history", {}), now().date()
+    if not hist:
+        ui.empty_state("clock", "עדיין אין היסטוריה", "כל יום שבו פותחים את האפליקציה נשמר כאן, עם מה שסומן בו.")
+        return
+
+    def counts(d):
+        rec = hist.get(d.isoformat(), {"all": [], "taken": []})
+        return len(rec["taken"]), len(rec["all"])
+
+    week = [today - timedelta(days=i) for i in range(6, -1, -1)]
+    ui.week_chart(sum(counts(d)[0] for d in week), sum(counts(d)[1] for d in week),
+                  [("היום" if d == today else DAY_NAMES[d.weekday()].removeprefix("יום "), DAYS_HE[d.weekday()], *counts(d))
+                   for d in week])
+
+    def line(iso):
+        d, rec = datetime.fromisoformat(iso).date(), hist[iso]
+        left = [x for x in rec["all"] if x not in rec["taken"]]
+        name = {0: "היום", 1: "אתמול"}.get((today - d).days, f"{DAYS_HE[d.weekday()]}, {d.day} ב{MONTHS_HE[d.month - 1]}")
+        note = "הכול סומן" if not left else ("עוד לא סומן: " if d == today else "לא סומן: ") + ", ".join(left)
+        return name, len(rec["taken"]), len(rec["all"]), note
+
+    days = sorted(hist, reverse=True)
+    ui.history_days([line(d) for d in days if d >= week[0].isoformat()])
+    older = [line(d) for d in days if d < week[0].isoformat()]
+    if older:
+        with st.expander("ימים קודמים"):
+            ui.history_days(older)
+    st.caption(f"נשמר רק במכשיר הזה, עד {HISTORY_DAYS} ימים. יום שבו האפליקציה לא נפתחה מופיע בלי רישום.")
+    with st.popover("מחיקת ההיסטוריה", width="stretch"):
+        st.markdown("כל הימים הקודמים יימחקו מהמכשיר, ואי אפשר לשחזר אותם.")
+        st.button("למחוק את ההיסטוריה", key="clear_history", width="stretch", on_click=clear_history)
 
 
 def show_list(rules: pd.DataFrame):
@@ -568,7 +637,7 @@ def show_profile():
         st.warning("סדר השעות לא הגיוני: צריך לקום, ואז ארוחת בוקר, צהריים, ערב ושינה, בסדר הזה.")
     else:
         st.button("ללוח שלי", type="primary", width="stretch", on_click=go_to, args=("home",))
-    st.caption("הלוח והסימונים נשמרים רק במכשיר הזה.")
+    st.caption("הלוח, הסימונים וההיסטוריה נשמרים רק במכשיר הזה.")
     st.button("לעבור שוב על שאלות הפתיחה", type="tertiary", key="redo_onboarding", on_click=redo_onboarding)
     st.button("איפוס הלוח והשעות", type="tertiary", icon=":material/restart_alt:", key="reset", on_click=reset)
     with st.expander("על האפליקציה"):

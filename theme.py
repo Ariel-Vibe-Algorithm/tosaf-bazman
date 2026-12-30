@@ -57,10 +57,11 @@ COLORS = {
     "glowRose": (ROSE[100], ROSE[800]),
     "glowHoney": (HONEY[100], HONEY[800]),
     "glowDusk": (DUSK[100], DUSK[800]),
-    # שלושת הצבעים של הטבעות: בוקר, צהריים, ערב
+    # הצבעים של חלקי היום: בוקר, צהריים, ערב, לפני השינה
     "morning": (HONEY[500], HONEY[300]),
     "noon": (PEACH[400], PEACH[300]),
     "evening": (ROSE[400], ROSE[300]),
+    "bedtime": (DUSK[500], DUSK[300]),
 }
 
 # הדרגות. משתמשות רק בצבעים שלמעלה, ולכן מתחלפות לבד במצב כהה

@@ -1,7 +1,7 @@
 """האפליקציה "תוסף בזמן". הרצה: streamlit run app.py
 
 מבנה המסכים (לפי prototype/avital-prototype.html): סרגל קבוע למטה עם חמישה חלונות.
-"היום" הוא המסך הראשי ואין בו גלילה. בחלונות "התוספים" ו"נתונים" יש תפריט, וכל נושא נפתח בחלון נפרד.
+"היום" הוא המסך הראשי, והמנות בו מקובצות לפי חלק היום. בחלונות "התוספים" ו"נתונים" יש תפריט, וכל נושא נפתח בחלון נפרד.
 - nav.py: הסרגל, התפריטים והכותרות. style.css: העיצוב
 - schedule_view.py: היום, התוספים, השעות שלי
 - risk_view.py: בדיקת ויטמין D (המודל)
@@ -50,6 +50,7 @@ if st.query_params.get("screen") == "design-system":  # מסך מוסתר לבד
     ds_view.show()
     st.stop()
 schedule_view.setup()
+schedule_view.record_day(rules)  # לפני השמירה, כדי שהסימון האחרון ייכנס להיסטוריה
 remember(rules, schedule_view.REASONS)  # הלוח האישי נשמר בדפדפן
 
 if not state.get("s_onboarded"):  # בפעם הראשונה: מסכי הפתיחה, בלי סרגל הלשוניות

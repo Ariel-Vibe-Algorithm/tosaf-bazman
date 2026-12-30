@@ -97,6 +97,7 @@ taken in Chrome emulating an **iPhone 15 (390×844)** and a **Pixel 7 (412×915)
 1. **Tint colour: A.** Blue stays the colour of controls (buttons, links, selection); the logo stays teal.
    Note: this question was written before the warm redesign of 25/12 (peach accent, dark primary in `theme.py`).
    Avital: apply the decision to the current theme, or say if it no longer fits.
+   **Avital's answer (30/12/2026): it no longer fits. The warm colours stay** (charcoal buttons, peach accent).
 2. **Today layout: B.** Group the doses by time of day (Morning / Afternoon / Evening / Bedtime) with a trailing
    check on each dose; scrolling is allowed. This replaces the earlier hours axis with no scrolling.
 3. **History screen: B, go-ahead given.** Store past days (the ticks of each day) in the browser, next to the

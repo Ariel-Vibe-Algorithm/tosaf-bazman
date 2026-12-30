@@ -44,7 +44,9 @@ def show():
 
     ui.section_title("רכיבים")
     ui.summary_card(2, 4, "הבא בתור: ברזל · 19:30")
-    ui.period_cards([("בוקר", "morning", 1, 2), ("צהריים", "noon", 1, 1), ("ערב", "evening", 0, 1)])
+    ui.period_cards([("בוקר", "morning", 1, 2), ("צהריים", "noon", 1, 1), ("ערב", "evening", 0, 1),
+                     ("שינה", "bedtime", 0, 1)])
+    ui.group_head("לפני השינה", "bedtime")
     ui.dose_item("ds1", "ויטמין D3", "עם הארוחה הגדולה", "13:00", "next", chip="בעוד 2 ש׳ 23 ד׳")
     ui.dose_item("ds2", "ברזל", "לפני ארוחת הבוקר", "07:00", "taken")
     ui.dose_item("ds3", "מגנזיום", "כשעה לפני השינה", "22:00", "missed")

@@ -1,5 +1,14 @@
 # DESIGN.md — Apple Human Interface Design System
 
+> **Update 30/12/2026 (branch `ui-team-decisions`): the team's answers in `docs/ui_plan.md`, applied to the warm look.**
+> Where this disagrees with the 25/12 section below, this wins.
+> - **Colours stay warm** (Avital, 30/12): the question "blue or teal" was asked before the warm redesign. No blue controls.
+> - **Today is grouped** by Morning / Afternoon / Evening / Bedtime (7.1), each group with a small icon header. The small cards are
+>   now four, so their counts match the groups. Bedtime = the last 90 minutes before sleep. Scrolling is allowed on Today.
+> - **History** (7.5) is a page inside התוספים, no new tab: a card with seven bars, then the days with what was not ticked. A day the
+>   app was not opened has a dashed bar and no count, so it is not shown as missed. Deleting it asks first.
+> - **No Figma frames:** screens are matched to this file only.
+
 > **Update 25/12/2026 (branch `ui-warm`), approved by Avital: the warm direction.** Inspired by modern one-question-per-screen
 > onboarding apps (style only: no brand, logo or screens copied). This section wins over the older ones below where they disagree.
 >

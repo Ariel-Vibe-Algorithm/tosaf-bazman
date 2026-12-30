@@ -8,6 +8,9 @@
 [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stBottomBlockContainer"] {background: transparent !important;}
 .block-container {max-width: var(--frame) !important; min-height: 100dvh; direction: rtl; text-align: right;
                   padding: var(--space-16) var(--margin) calc(var(--space-48) * 3.5) !important;}
+/* בלי זה Streamlit מכווץ את המסגרת לגובה המסך, והשורה האחרונה במסך ארוך נשארת מתחת לסרגל הלשוניות */
+.stApp:has(.st-key-bottom_nav) .block-container {flex-shrink: 0 !important;
+  padding-bottom: calc(var(--space-48) * 2 + var(--space-12) + env(safe-area-inset-bottom)) !important;}
 .stApp:has(.st-key-stepfoot) .block-container {padding-bottom: calc(var(--space-64) * 3.2) !important;}
 .stApp, .stApp :is(p, li, label, input, textarea, button, h1, h2, h3, h4) {font-family: var(--font);}
 .stApp {color: var(--text);}
@@ -31,7 +34,7 @@ button [data-testid="stMarkdownContainer"] p {text-align: center;}
 [data-testid="stElementToolbar"]:has([aria-label*="ullscreen"]) {display: none;}
 /* Streamlit מקטין את הרווח אחרי טקסט. ברכיבים שלנו זה גורם לחפיפה */
 [data-testid="stMarkdownContainer"]:has(> :is(.large-title, .win-title, .sec-head, .sec-foot, .ring, .hero, .srows, .empty,
-  .supps, .gauge, .insight, .apphead, .ptitle, .periods, .sect-t, .dose, .stage, .plan, .stepbar)) {margin-bottom: 0 !important;}
+  .supps, .gauge, .insight, .apphead, .ptitle, .periods, .sect-t, .dose, .stage, .plan, .stepbar, .grp, .week, .hdays)) {margin-bottom: 0 !important;}
 
 /* שדות זה לצד זה, גם בטלפון */
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]) {flex-wrap: nowrap; gap: var(--space-12);}
@@ -232,14 +235,17 @@ button[kind="tertiary"]:not(.st-key-bottom_nav *) p {font: var(--text-buttonS); 
 .hero-ring {position: relative; flex: none; width: calc(var(--space-64) * 1.5); height: calc(var(--space-64) * 1.5);}
 .hero-ring > svg {display: block; width: 100%; height: 100%;}
 .hero-ring .kic {position: absolute; inset: 0; margin: auto; width: var(--space-32); height: var(--space-32); color: var(--accentText);}
-/* שלושה כרטיסים קטנים: בוקר, צהריים, ערב */
-.periods {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); margin-top: var(--space-12);}
-.period {display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-4); background: var(--card); border: 1px solid var(--border);
+/* כרטיסים קטנים בשורה: בוקר, צהריים, ערב, שינה. טבעת ומתחתיה המספר והשם */
+.periods {display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-8); margin-top: var(--space-12);}
+.period {display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-8) var(--space-4); background: var(--card); border: 1px solid var(--border);
          border-radius: var(--radius-xl); box-shadow: var(--shadow-card);}
 .period b {font: var(--text-h5); color: var(--textStrong); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; text-align: right;}
 .period b small {font: var(--text-bodyM); color: var(--textSecondary);}
 .period span {font: var(--text-bodyM); color: var(--textSecondary);}
-.ptxt {display: flex; flex-direction: column; min-width: 0;}
+.ptxt {display: flex; flex-direction: column; align-items: center; min-width: 0;}
+/* כותרת של חלק ביום מעל המנות שלו */
+.grp {display: flex; align-items: center; gap: var(--space-8); font: var(--text-h8); color: var(--text); margin-top: var(--space-4);}
+.grp .kic {width: var(--space-20); height: var(--space-20); color: var(--tone);}
 .pring {position: relative; flex: none; width: var(--space-40); height: var(--space-40);}
 .pring > svg {display: block; width: 100%; height: 100%;}
 .period.none .pring {opacity: .45;}
@@ -357,7 +363,7 @@ button[kind="tertiary"]:not(.st-key-bottom_nav *) p {font: var(--text-buttonS); 
 /* ===== תפריטים (אריחים, שניים בשורה) */
 .st-key-menu {display: grid !important; grid-template-columns: 1fr 1fr; gap: var(--space-12);}
 .st-key-menu > div {width: 100% !important;}
-.st-key-menu button {height: calc(var(--space-40) * 3.2); padding: var(--space-16); border-radius: var(--radius-xl);
+.st-key-menu button {height: calc(var(--space-40) * 3.4); padding: var(--space-16); border-radius: var(--radius-xl);
                      background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-card);
                      justify-content: flex-start; align-items: stretch;}
 .st-key-menu button > div, .st-key-menu button > div > span {width: 100%; height: 100%; display: flex; flex-direction: column;
@@ -366,6 +372,7 @@ button[kind="tertiary"]:not(.st-key-bottom_nav *) p {font: var(--text-buttonS); 
 .st-key-menu button p strong {display: block; font: var(--text-h7); color: var(--textStrong);}
 .st-key-menu button [data-testid="stIconMaterial"] {color: var(--accentText); font-size: var(--space-24); width: var(--space-48);
   height: var(--space-48); border-radius: var(--radius-lg); background: var(--grad-tile); display: grid; place-items: center;}
+.st-key-menu button span:has(> [data-testid="stIconMaterial"]) {width: var(--space-48); height: var(--space-48);}
 .st-key-menu button:hover {border-color: var(--borderStrong);}
 
 /* ===== רכיבים של Streamlit: כרטיס לבן עם פינות עגולות */
@@ -396,6 +403,27 @@ button[kind="tertiary"]:not(.st-key-bottom_nav *) p {font: var(--text-buttonS); 
        border-radius: var(--radius-xl); background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-card);}
 .supp-name {font: var(--text-h7); color: var(--textStrong);}
 .supp-cat {font: var(--text-bodyM); color: var(--textSecondary);}
+
+/* ===== היסטוריה: שבעה ימים בעמודות, ורשימת הימים */
+.week {display: flex; flex-direction: column; padding: var(--space-16) var(--space-20); border-radius: var(--radius-xxl);
+       background: var(--grad-hero); border: 1px solid var(--border); box-shadow: var(--shadow-card);}
+.wdays {display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-16);}
+.wday {display: flex; flex-direction: column; align-items: center; gap: var(--space-4);}
+.wday small {font: var(--text-bodyXM); color: var(--textSecondary); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate;}
+.wday b {font: var(--text-bodyXMMedium); color: var(--text); white-space: nowrap;}
+.wbar {position: relative; width: var(--space-20); height: var(--space-64); border-radius: var(--radius-pill); background: var(--inset); overflow: hidden;}
+.wbar i {position: absolute; left: 0; right: 0; bottom: 0; border-radius: var(--radius-pill); background: var(--accent);}
+.wday.none .wbar {background: transparent; border: 1px dashed var(--borderStrong); box-sizing: border-box;}
+.hdays {background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-card);
+        padding: 0 var(--space-16);}
+.hday {display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding: var(--space-12) 0;}
+.hday + .hday {border-top: 1px solid var(--border);}
+.hday > div {display: flex; flex-direction: column; min-width: 0;}
+.hday b {font: var(--text-h7); color: var(--textStrong);}
+.hday span {font: var(--text-bodyM); color: var(--textSecondary);}
+.hday em {flex: none; font: var(--text-h7); font-style: normal; color: var(--text); font-variant-numeric: tabular-nums; direction: ltr;}
+.hday.full em {color: var(--success);}
+[data-testid="stExpander"] .hdays {border: 0; box-shadow: none; padding: 0;}
 
 /* ===== תוצאת ויטמין D */
 .gauge {position: relative; width: calc(var(--space-40) * 5); aspect-ratio: 1; margin: var(--space-8) auto var(--space-16);

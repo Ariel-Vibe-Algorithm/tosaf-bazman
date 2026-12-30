@@ -1,6 +1,7 @@
 """שמירת הלוח האישי בדפדפן של המשתמש (localStorage), כדי שרענון או סגירה לא ימחקו אותו.
 
-נשמר רק במכשיר עצמו, ושום דבר לא נשלח לשרת לשמירה: התוספים שנבחרו, הסיבות, השעות והסימונים של היום.
+נשמר רק במכשיר עצמו, ושום דבר לא נשלח לשרת לשמירה: התוספים שנבחרו, הסיבות, השעות, הסימונים של היום
+והסימונים של הימים הקודמים (s_history, עד HISTORY_DAYS ימים).
 התשובות לשאלון ויטמין D (גיל, משקל ועוד) לא נשמרות בכוונה.
 """
 import json
@@ -10,6 +11,7 @@ import pandas as pd
 import streamlit as st
 
 KEY = "tosaf_bazman_v1"
+HISTORY_DAYS = 30  # כמה ימים אחורה נשמרים במסך ההיסטוריה
 TIMES = ("s_wake", "s_bf", "s_lunch", "s_dinner", "s_sleep", "s_workout")
 
 _browser = st.components.v2.component("tosaf_memory", js="""
@@ -27,6 +29,21 @@ def _pack() -> str:
     keep = {k: v for k, v in s.items() if str(k).startswith("s_")}
     keep = {k: v.strftime("%H:%M") if isinstance(v, time) else v for k, v in keep.items()}
     return json.dumps({**keep, "taken_date": s["taken_date"].isoformat()}, ensure_ascii=False, sort_keys=True)
+
+
+def clean_history(raw) -> dict:
+    """{תאריך: {"all": המנות שתוכננו, "taken": מה שסומן}}. יום לא תקין נזרק, ונשארים רק הימים האחרונים."""
+    out = {}
+    for day, rec in (raw.items() if isinstance(raw, dict) else ()):
+        try:
+            date.fromisoformat(day)
+            doses = [x for x in rec["all"] if isinstance(x, str)]
+            taken = [x for x in rec["taken"] if x in doses]
+        except (TypeError, ValueError, KeyError):
+            continue
+        if doses:
+            out[day] = {"all": doses, "taken": taken}
+    return dict(sorted(out.items())[-HISTORY_DAYS:])
 
 
 def unpack(text: str, names: set, reasons: list) -> dict:
@@ -47,6 +64,8 @@ def unpack(text: str, names: set, reasons: list) -> dict:
                 out[k] = [x for x in v if x in names]
             elif k == "s_taken":
                 out[k] = [x for x in v if isinstance(x, str)]
+            elif k == "s_history":
+                out[k] = clean_history(v)
             elif (k == "s_big" and v in ("lunch", "dinner")) or (k in ("s_has_workout", "s_onboarded") and isinstance(v, bool)) \
                     or (k.startswith("s_reason_") and v in reasons):
                 out[k] = v
