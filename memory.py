@@ -74,13 +74,20 @@ def unpack(text: str, names: set, reasons: list) -> dict:
     return out
 
 
+def started(state) -> bool:
+    """האם המשתמש כבר התחיל לענות בביקור הזה (עבר את מסך הפתיחה, דילג עליו או עבר לחלון אחר).
+    הזיכרון של הדפדפן מגיע רגע אחרי הטעינה, ובשרת איטי הוא יכול להגיע אחרי שכבר ענו על שאלה."""
+    return bool(state.get("ob_step")) or bool(state.get("s_onboarded")) or state.get("tab", "home") != "home"
+
+
 def remember(rules: pd.DataFrame, reasons: list):
     """קוראים פעם אחת בכל הרצה, לפני כל השדות. בפעם הראשונה טוען, ואחר כך שומר כל שינוי."""
     state = st.session_state
 
     def load():
         if not state.get("restored"):
-            state.update(unpack(state["memory"].get("loaded") or "{}", set(rules.supplement_he), reasons))
+            if not started(state):  # רק אם המשתמש עוד לא התחיל לענות. אחרת מה ששמור היה דורס את התשובות
+                state.update(unpack(state["memory"].get("loaded") or "{}", set(rules.supplement_he), reasons))
             state["restored"] = True
 
     with st.container(key="memory_box" if state.get("restored") else "memory_wait"):

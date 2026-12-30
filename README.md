@@ -510,6 +510,7 @@ python scripts/make_xlsx.py data/timing_rules.csv docs/timing_rules.xlsx  # גר
 python scripts/test_all_models.py          # M3: כל המודלים, baseline וכלל על ה-test -> docs/test_all_models.csv
 python scripts/sample_test_rows.py         # M3: 30 שורות אקראיות מה-test -> docs/test_sample_30.csv
 python scripts/check_risk_view.py          # בדיקה: הציון במסך "ויטמין D" זהה למודל (להריץ אחרי כל שינוי באפליקציה)
+python scripts/check_100_people.py         # בדיקה: 110 אנשים עוברים את כל האפליקציה, משאלות הפתיחה ועד ויטמין D (כ-15 שניות)
 ```
 
 את `docs/index.html` (עמוד ההגשה של M3) לא בונה סקריפט. אם המספרים משתנים, מעדכנים אותו ידנית מתוך שני קובצי ה-CSV.

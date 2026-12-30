@@ -31,10 +31,10 @@ def start():
     go(1)
 
 
-def finish():
+def finish(tab: str = "home"):
     st.session_state["s_onboarded"] = True
     st.session_state["ob_step"] = 0
-    st.session_state["tab"], st.session_state["page"] = "home", None
+    st.session_state["tab"], st.session_state["page"] = tab, None
 
 
 def sync_popular():
@@ -88,8 +88,7 @@ def show(rules: pd.DataFrame):
         st.pills("הנפוצים", POPULAR, selection_mode="multi", key="ob_pop", on_change=sync_popular)
         st.multiselect("תוספים נוספים", others, key="ob_more", on_change=sync_more, placeholder="חיפוש תוסף")
         n = len(s["s_chosen"])
-        st.caption(f"נבחרו {n} תוספים." if n else "צריך לבחור לפחות תוסף אחד.")
-        ok = n > 0
+        st.caption(f"נבחרו {n} תוספים." if n else "לא לוקחים תוספים? אפשר להמשיך גם בלי, ולהוסיף אחר כך.")
 
     elif name == "wake":
         ui.step_title("מתי קמים בבוקר?", "בשעה הזו מתחיל היום שלך בלוח.")
@@ -102,10 +101,10 @@ def show(rules: pd.DataFrame):
             st.time_input("ארוחת בוקר", key="s_bf", step=900)
             st.time_input("ארוחת צהריים", key="s_lunch", step=900)
             st.time_input("ארוחת ערב", key="s_dinner", step=900)
-        m = [sv.to_min(s[k]) for k in ("s_wake", "s_bf", "s_lunch", "s_dinner")]
-        ok = m == sorted(m) and len(set(m)) == 4
+        problem = sv.meals_problem()
+        ok = problem is None
         if not ok:
-            st.warning("הסדר לא מסתדר: קודם קמים, ואז ארוחת בוקר, צהריים וערב.")
+            st.warning(problem)
 
     elif name == "big":
         ui.step_title("איזו ארוחה הכי גדולה?", "הארוחה עם הכי הרבה שומן. ויטמין D, למשל, נספג איתה טוב יותר.")
@@ -116,9 +115,10 @@ def show(rules: pd.DataFrame):
         ui.step_title("מתי הולכים לישון?", "תוספים כמו מגנזיום ומלטונין מתוזמנים לפני השינה.")
         with st.container(key="timecard"):
             st.time_input("שעת שינה", key="s_sleep", step=900)
-        ok = sv.get_day() is not None
+        problem = sv.day_problem()
+        ok = problem is None
         if not ok:
-            st.warning("שעת השינה צריכה להיות אחרי ארוחת הערב.")
+            st.warning(problem)
 
     elif name == "workout":
         ui.step_title("יש אימון היום?", "קריאטין ואבקת חלבון מתוזמנים סביב האימון. אפשר לשנות כל יום.")
@@ -126,6 +126,10 @@ def show(rules: pd.DataFrame):
         if s["s_has_workout"]:
             with st.container(key="timecard"):
                 st.time_input("מתי האימון נגמר?", key="s_workout", step=900)
+            problem = sv.workout_problem()
+            ok = problem is None
+            if not ok:
+                st.warning(problem)
 
     else:  # done
         summary(rules)
@@ -138,9 +142,17 @@ def summary(rules: pd.DataFrame):
     """הלוח מוכן: כמה מנות, מתי הראשונה, והמנות של היום בקצרה."""
     s = st.session_state
     day = sv.get_day()
-    if day is None or not s["s_chosen"]:
-        ui.step_title("חסר עוד משהו", "צריך לבחור תוסף אחד לפחות, ושעות בסדר הגיוני.")
-        ui.step_footer("חזרה להתחלה", key="ob_restart", on_click=go, args=(1,))
+    if day is None:  # לא אמור לקרות (כל שלב בודק את השעות), אבל אם קרה: אומרים מה ומחזירים לשלב הנכון
+        problem = sv.day_problem()
+        ui.step_title("צריך לתקן שעה אחת", problem)
+        step = STEPS.index("meals" if sv.meals_problem() else "sleep") + 1
+        ui.step_footer("לתיקון השעה", key="ob_fix_hours", on_click=go, args=(step,))
+        return
+    if not s["s_chosen"]:
+        ui.step_title("השעות שלך שמורות", "לא בחרת תוספים, וזה בסדר. כשיהיה תוסף, מוסיפים אותו ב\"התוספים\" "
+                      "והלוח נבנה לבד לפי השעות שלך. בינתיים אפשר לבדוק אם כדאי לבדוק ויטמין D.")
+        st.button("להוספת תוספים", key="ob_add_supps", type="tertiary", width="stretch", on_click=go, args=(1,))
+        ui.step_footer("לבדיקת ויטמין D", key="ob_finish_vitd", on_click=finish, args=("vitd",))
         return
     table, notes = sv.build_schedule(rules, s["s_chosen"], day)
     errors = [t for lvl, t in notes if lvl == "error"]

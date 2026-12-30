@@ -352,19 +352,49 @@ def redo_onboarding():
     st.session_state["ob_step"] = 1
 
 
-def get_day() -> dict | None:
-    """שעות היום בדקות. None אם הסדר שלהן לא הגיוני."""
+def _day_minutes() -> dict:
+    """שעות היום בדקות מתחילת היום (הקימה). שעה לפני הקימה נספרת כהמשך של אותו יום, אחרי חצות."""
     s = st.session_state
     w = to_min(s["s_wake"])
 
-    def rel(t):  # שעות אחרי חצות נספרות כהמשך של אותו יום
+    def rel(t):
         m = to_min(t)
         return m + 1440 if m < w else m
 
-    day = {"wake": w, "bf": rel(s["s_bf"]), "lunch": rel(s["s_lunch"]), "dinner": rel(s["s_dinner"]),
-           "sleep": rel(s["s_sleep"]), "big": s["s_big"],
-           "workout": rel(s["s_workout"]) if s["s_has_workout"] else None}
-    return day if w < day["bf"] < day["lunch"] < day["dinner"] < day["sleep"] else None
+    return {"wake": w, "bf": rel(s["s_bf"]), "lunch": rel(s["s_lunch"]), "dinner": rel(s["s_dinner"]),
+            "sleep": rel(s["s_sleep"]), "big": s["s_big"],
+            "workout": rel(s["s_workout"]) if s["s_has_workout"] else None}
+
+
+def meals_problem() -> str | None:
+    """מה לא מסתדר בארוחות, או None. ארוחת בוקר מותרת בשעת הקימה עצמה."""
+    d = _day_minutes()
+    if not d["bf"] < d["lunch"] < d["dinner"]:
+        return "הארוחות צריכות להיות בסדר הזה אחרי הקימה: בוקר, צהריים, ערב."
+    return None
+
+
+def day_problem() -> str | None:
+    """מה לא מסתדר בשעות היום, או None. אפשר לישון ולאכול אחרי חצות, ואפשר לעבוד במשמרות."""
+    d = _day_minutes()
+    if meals_problem():
+        return meals_problem()
+    if d["sleep"] <= d["dinner"]:
+        return "שעת השינה צריכה להיות אחרי ארוחת הערב."
+    return None
+
+
+def workout_problem() -> str | None:
+    """אימון בזמן השינה, או None."""
+    d = _day_minutes()
+    if d["workout"] is not None and not d["wake"] <= d["workout"] <= d["sleep"]:
+        return "שעת האימון יוצאת בזמן השינה. צריך שעה בין הקימה לשינה."
+    return None
+
+
+def get_day() -> dict | None:
+    """שעות היום בדקות. None אם הסדר שלהן לא הגיוני (ההסבר ב-day_problem)."""
+    return None if day_problem() else _day_minutes()
 
 
 def ready(rules: pd.DataFrame):
@@ -375,7 +405,7 @@ def ready(rules: pd.DataFrame):
                        "הוספת תוספים", key="ic_pick_first", on_click=go_to, args=("supps", "list"))
         return None
     if day is None:
-        st.warning("סדר השעות לא הגיוני: צריך לקום, ואז ארוחת בוקר, צהריים, ערב ושינה, בסדר הזה.")
+        st.warning(day_problem())
         st.button("תיקון השעות", type="primary", width="stretch", on_click=go_to, args=("profile",))
         return None
     table, notes = build_schedule(rules, chosen, day)
@@ -634,7 +664,9 @@ def show_profile():
     st.radio("הארוחה הגדולה (עם הכי הרבה שומן)", ["lunch", "dinner"], horizontal=True, key="s_big",
              format_func={"lunch": "צהריים", "dinner": "ערב"}.get)
     if get_day() is None:
-        st.warning("סדר השעות לא הגיוני: צריך לקום, ואז ארוחת בוקר, צהריים, ערב ושינה, בסדר הזה.")
+        st.warning(day_problem())
+    elif workout_problem():
+        st.warning(workout_problem())
     else:
         st.button("ללוח שלי", type="primary", width="stretch", on_click=go_to, args=("home",))
     st.caption("הלוח, הסימונים וההיסטוריה נשמרים רק במכשיר הזה.")
